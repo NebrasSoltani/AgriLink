@@ -7,8 +7,8 @@ import tn.agrilink.backend.qualitycertificationservice.entity.Rapport;
 
 @Generated(
     value = "org.mapstruct.ap.MappingProcessor",
-    date = "2026-12-26T03:00:46+0100",
-    comments = "version: 1.6.3, compiler: javac, environment: Java 23.0.2 (Oracle Corporation)"
+    date = "2026-12-27T00:11:16+0100",
+    comments = "version: 1.6.3, compiler: javac, environment: Java 21.0.2 (Oracle Corporation)"
 )
 @Component
 public class RapportMapperImpl implements RapportMapper {

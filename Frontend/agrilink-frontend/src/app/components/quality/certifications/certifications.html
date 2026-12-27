@@ -65,20 +65,7 @@
           </button>
         </div>
 
-        <div class="search-group">
-          <div class="search-box">
-            <i class="fa fa-seedling"></i>
-            <input
-              type="text"
-              placeholder="Filtrer par ID récolte (UUID)..."
-              [ngModel]="harvestSearchTerm()"
-              (ngModelChange)="harvestSearchTerm.set($event)"
-            />
-          </div>
-          <button type="button" class="btn-q-secondary" (click)="filterByHarvestApi()" [disabled]="loading()">
-            Par récolte
-          </button>
-        </div>
+
       </div>
 
       <div class="cert-status-row">

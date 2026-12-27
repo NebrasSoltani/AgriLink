@@ -3,8 +3,11 @@ import { CommonModule } from '@angular/common';
 import { ActivatedRoute, RouterModule } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { CartService } from '../../services/cart.service';
-import { switchMap, of, catchError } from 'rxjs';
+import { switchMap, of, catchError, forkJoin } from 'rxjs';
+import { FarmerAverage, Review } from '../../models/customer-relations.model';
+import { CustomerRelationsApiService } from '../../services/customer-relations-api.service';
 import { ProductService } from '../../services/product.service';
+import { getFarmerInitial, getFarmerSurname } from '../../services/farmer-display';
 import { SuiviRecolteService } from '../../services/suivi-recolte.service';
 import { Product, FarmerOffer } from '../../models/product.model';
 import { toMs2Categorie } from '../../models/ms2.model';
@@ -20,15 +23,34 @@ export class ProductDetails implements OnInit {
   private route = inject(ActivatedRoute);
   private productService = inject(ProductService);
   private suiviService = inject(SuiviRecolteService);
+  private relationsApi = inject(CustomerRelationsApiService);
 
   private cart = inject(CartService);
+  readonly getFarmerInitial = getFarmerInitial;
+  readonly getFarmerSurname = getFarmerSurname;
   readonly loadError = signal('');
   readonly added = signal(false);
   readonly controlledProductIds = signal<Set<string>>(new Set());
   readonly controlledOfferKeys = signal<Set<string>>(new Set());
-  product = signal<Product | null>(null);
+  readonly ms7Reviews = signal<Review[]>([]);
+  readonly ms7Average = signal<FarmerAverage | null>(null);
+  readonly ms7ReviewsLoading = signal(false);
+  readonly ms7ReviewsError = signal('');
+  private loadedProductId = signal<string>('');
+  private selectedOfferId = signal<string>('');
+  product = computed<Product | null>(() => {
+    const id = this.loadedProductId();
+    return id ? (this.productService.getProductById(id) ?? null) : null;
+  });
   selectedImage = signal<string>('');
-  selectedOffer = signal<FarmerOffer | null>(null);
+  selectedOffer = computed<FarmerOffer | null>(() => {
+    const prod = this.product();
+    if (!prod || !prod.offers.length) {
+      return null;
+    }
+    const pickedId = this.selectedOfferId();
+    return prod.offers.find(o => o.id === pickedId) || prod.offers.find(o => o.isBestPrice) || prod.offers[0];
+  });
   quantity = signal<number>(1);
   activeTab = signal<'description' | 'farmers' | 'additional' | 'reviews'>('farmers');
   addedToCartMessage = signal<string>('');
@@ -52,8 +74,8 @@ export class ProductDetails implements OnInit {
 
     this.route.paramMap.pipe(
       switchMap(params => {
-        this.product.set(null);
-        this.selectedOffer.set(null);
+        this.loadedProductId.set('');
+        this.selectedOfferId.set('');
         this.quantity.set(1);
         this.loadError.set('');
         this.addedToCartMessage.set('');
@@ -70,12 +92,39 @@ export class ProductDetails implements OnInit {
   }
 
   private applyProduct(prod: Product) {
-    this.product.set(prod);
+    this.loadedProductId.set(prod.id);
     this.selectedImage.set(prod.image);
     if (prod.offers && prod.offers.length > 0) {
       const best = prod.offers.find(o => o.isBestPrice) || prod.offers[0];
-      this.selectedOffer.set(best);
+      this.selectedOfferId.set(best.id);
+      this.loadFarmerMs7Reviews(best.farmerId);
     }
+  }
+
+  loadFarmerMs7Reviews(farmerId: string) {
+    if (!farmerId) return;
+    this.ms7ReviewsLoading.set(true);
+    this.ms7ReviewsError.set('');
+    forkJoin({
+      average: this.relationsApi.getFarmerAverage(farmerId),
+      reviews: this.relationsApi.getFarmerReviews(farmerId),
+    }).subscribe({
+      next: ({ average, reviews }) => {
+        this.ms7Average.set(average);
+        this.ms7Reviews.set(reviews);
+        this.ms7ReviewsLoading.set(false);
+      },
+      error: () => {
+        this.ms7Average.set(null);
+        this.ms7Reviews.set([]);
+        this.ms7ReviewsError.set('Avis MS7 indisponibles pour le moment.');
+        this.ms7ReviewsLoading.set(false);
+      },
+    });
+  }
+
+  starsArray(): number[] {
+    return [1, 2, 3, 4, 5];
   }
 
   isProductControlled(productId: string): boolean {
@@ -91,10 +140,11 @@ export class ProductDetails implements OnInit {
   }
 
   selectFarmerOffer(offer: FarmerOffer) {
-    this.selectedOffer.set(offer);
+    this.selectedOfferId.set(offer.id);
     this.quantity.set(1);
+    this.loadFarmerMs7Reviews(offer.farmerId);
     // Smooth visual feedback
-    this.showMessage(`Offre sélectionnée : ${offer.farmerName} (${offer.farmName}) - ${offer.price.toFixed(3)} DT/${offer.unit}`);
+    this.showMessage(`Offre sélectionnée : ${getFarmerSurname(offer.farmerName)} (${offer.farmName}) - ${offer.price.toFixed(3)} DT/${offer.unit}`);
   }
 
   incrementQty() {

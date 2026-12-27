@@ -34,6 +34,7 @@ public class SecurityConfig {
                 .authorizeExchange(exchange -> exchange
                         .pathMatchers(HttpMethod.OPTIONS, "/**").permitAll()
                         .pathMatchers(HttpMethod.POST, "/api/ms1/users/register").permitAll()
+                        .pathMatchers(HttpMethod.GET, "/api/ms1/users/public/farmers/**").permitAll()
                         .pathMatchers(HttpMethod.GET,
                                 "/api/ms2/marketplace/**",
                                 "/api/ms2/products/**"

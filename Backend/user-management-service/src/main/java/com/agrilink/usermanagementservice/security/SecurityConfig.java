@@ -48,6 +48,8 @@ public class SecurityConfig {
                 .authorizeHttpRequests(a -> {
                     // Inscription publique (aucun JWT prealable requis)
                     a.requestMatchers(HttpMethod.POST, "/api/ms1/users/register").permitAll();
+                    // Nom de famille public des agriculteurs pour les offres marketplace
+                    a.requestMatchers(HttpMethod.GET, "/api/ms1/users/public/farmers/*").permitAll();
                     // Documentation de l'API (retirer ou restreindre en production)
                     a.requestMatchers("/swagger-ui/**", "/swagger-ui.html", "/v3/api-docs/**").permitAll();
                     if (h2ConsoleEnabled) {

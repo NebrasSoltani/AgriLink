@@ -41,6 +41,7 @@ export class AuthService {
     return s && s.expiresAt > Date.now() ? s.primaryRole : null;
   });
   readonly currentUsername = computed(() => this.sessionSignal()?.username ?? '');
+  readonly keycloakId = computed(() => this.sessionSignal()?.keycloakId ?? '');
 
   /** Authenticates directly with username and password without redirecting to Keycloak UI. */
   login(username: string, password: string): Observable<AuthSession> {

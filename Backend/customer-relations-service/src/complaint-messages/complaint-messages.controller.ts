@@ -39,7 +39,6 @@ export class ComplaintMessagesController {
   @Roles(
     UserRole.CLIENT,
     UserRole.ADMIN,
-    UserRole.SERVICE_CLIENT,
     UserRole.AGRICULTEUR,
   )
   @ApiOperation({ summary: 'Ajouter un message à une réclamation' })
@@ -60,7 +59,6 @@ export class ComplaintMessagesController {
   @Roles(
     UserRole.CLIENT,
     UserRole.ADMIN,
-    UserRole.SERVICE_CLIENT,
     UserRole.AGRICULTEUR,
   )
   @ApiOperation({ summary: "Consulter l'historique des échanges" })

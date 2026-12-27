@@ -5,8 +5,13 @@ nav a, h1, h2, h3 { color: var(--color-primary-dark); }
 h1 { margin: 24px 0; font: 700 clamp(32px, 4vw, 46px) var(--font-heading); }
 h2, h3, p { margin-bottom: 16px; }
 .layout { display: grid; grid-template-columns: 2fr 3fr; gap: 24px; align-items: start; }
+.layout.single-col { grid-template-columns: 1fr; }
 .layout > * { min-width: 0; }
 section { padding: 24px; background: white; border-radius: 16px; margin-bottom: 20px; overflow-wrap: anywhere; }
+.section-top { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+.filter-bar { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px; }
+.ms1-card { background: #f3faf4; border: 1px solid #d4e6d7; border-radius: 10px; padding: 12px 14px; margin-bottom: 14px; }
+.btn-secondary { font: inherit; font-weight: 600; border: 1px solid #d4ded6; border-radius: 8px; background: white; color: var(--color-primary-dark); padding: 8px 14px; }
 form { display: grid; gap: 12px; }
 label, strong { font-weight: 600; }
 input, select, textarea, .ticket { width: 100%; min-width: 0; padding: 12px; border: 1px solid #d4ded6; border-radius: 8px; font: inherit; background: white; }
@@ -23,7 +28,7 @@ small { display: block; margin-top: 6px; }
 article { border-top: 1px solid #e2ebe3; padding: 8px 0; }
 p { white-space: pre-wrap; }
 [role=alert] { color: #a32c24; }
-@media (max-width: 800px) { .layout { grid-template-columns: 1fr; gap: 0; } }
+@media (max-width: 800px) { .layout, .filter-bar { grid-template-columns: 1fr; gap: 10px; } }
 .tabs, .actions { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 16px; }
 .tabs button, .actions button { font: inherit; font-weight: 600; border: 1px solid #d4ded6; border-radius: 8px; background: white; color: var(--color-primary-dark); padding: 10px 14px; }
 .tabs button[aria-pressed=true] { background: var(--color-primary-dark); color: white; }

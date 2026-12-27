@@ -2,12 +2,13 @@ import { Component, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { OrderResponse, OrderStatus } from '../../models/order.model';
 import { OrderApiService } from '../../services/order-api.service';
+import { OrderReviewModal } from './order-review-modal/order-review-modal';
 import { ORDER_STATUS_LABELS, lineName, orderDate, orderMoney } from './order-view';
 
 @Component({
   selector: 'app-order-history',
   standalone: true,
-  imports: [RouterLink],
+  imports: [RouterLink, OrderReviewModal],
   templateUrl: './order-history.html',
   styleUrl: './order-history.css',
 })
@@ -16,6 +17,7 @@ export class OrderHistory {
   readonly productNames = signal<Record<number, string>>({});
   productName(id: number): string { return lineName(this.productNames(), id); }
   readonly orders = signal<OrderResponse[]>([]);
+  readonly reviewOrder = signal<OrderResponse | null>(null);
   readonly loading = signal(true);
   readonly error = signal('');
   readonly filter = signal<OrderStatus | 'ALL'>('ALL');
@@ -47,5 +49,15 @@ export class OrderHistory {
 
   changeFilter(value: string): void {
     if (value === 'ALL' || value in ORDER_STATUS_LABELS) this.filter.set(value as OrderStatus | 'ALL');
+  }
+
+  openReviewModal(order: OrderResponse): void {
+    if (order.statut === 'DELIVERED') {
+      this.reviewOrder.set(order);
+    }
+  }
+
+  closeReviewModal(): void {
+    this.reviewOrder.set(null);
   }
 }
