@@ -1,6 +1,7 @@
 
 package com.agrilink.usermanagementservice;
 
+import org.springframework.amqp.rabbit.annotation.EnableRabbit;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.boot.context.properties.ConfigurationPropertiesScan;
@@ -9,9 +10,10 @@ import org.springframework.cloud.client.discovery.EnableDiscoveryClient;
 @SpringBootApplication
 @ConfigurationPropertiesScan
 @EnableDiscoveryClient
+@EnableRabbit
 public class UserManagementServiceApplication {
 
-    public static void main(String[] args) {    
+    public static void main(String[] args) {
         SpringApplication.run(UserManagementServiceApplication.class, args);
     }
 

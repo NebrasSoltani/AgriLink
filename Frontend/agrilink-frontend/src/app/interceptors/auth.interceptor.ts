@@ -11,6 +11,7 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
   const authService = inject(AuthService);
 
   const isPublicRegister = req.url.endsWith('/api/ms1/users/register');
+  const isPublicMs1Farmer = req.url.includes('/api/ms1/users/public/');
   const isKeycloakToken =
     req.url.startsWith(MS1_API_CONFIG.keycloak.baseUrl) ||
     req.url.startsWith('/realms/') ||
@@ -22,8 +23,13 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
   const isQualityRequest = req.url.startsWith(QUALITY_API_CONFIG.baseUrl);
   const ordersUrl = `${inject(ORDER_API_CONFIG).baseUrl.replace(/\/$/, '')}/api/orders`;
   const isMs3Request = req.url === ordersUrl || req.url.startsWith(`${ordersUrl}/`) || req.url.startsWith(`${ordersUrl}?`);
-  const requiresAuthentication = isMs1Request || isMs2Request || isMs3Request || isMs4Request || isMs5Request || isQualityRequest;
-  const requiresToken = requiresAuthentication && !isPublicRegister && !isKeycloakToken;
+  const isMs7Request = req.url.startsWith(MS7_BASE_URL);
+  const requiresAuthentication = isMs1Request || isMs2Request || isMs3Request || isMs4Request || isMs5Request || isMs7Request || isQualityRequest;
+  const requiresToken =
+    requiresAuthentication &&
+    !isPublicRegister &&
+    !isPublicMs1Farmer &&
+    !isKeycloakToken;
 
   const attachToken = (token: string | null) => {
     if (!token) {

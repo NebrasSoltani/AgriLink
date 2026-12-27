@@ -19,11 +19,10 @@ import { Complaint, ComplaintDocument } from './schemas/complaint.schema';
 
 const STAFF_ROLES: UserRole[] = [
   UserRole.ADMIN,
-  UserRole.SERVICE_CLIENT,
   UserRole.AGRICULTEUR,
 ];
 
-const CLOSE_ROLES: UserRole[] = [UserRole.ADMIN, UserRole.SERVICE_CLIENT];
+const CLOSE_ROLES: UserRole[] = [UserRole.ADMIN];
 
 export interface ComplaintWithClient extends Record<string, unknown> {
   client: Ms1UserSummaryDto | null;

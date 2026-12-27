@@ -653,6 +653,53 @@ public class KeycloakAdminService {
                 .toBodilessEntity();
     }
 
+    /**
+     * Recupere le nom de famille (lastName / surname) d'un utilisateur directement depuis Keycloak.
+     * Retourne {@code null} si le champ est absent ou si l'appel Keycloak echoue.
+     */
+    public String getUserLastName(String userId) {
+        if (userId == null || userId.isBlank()) {
+            return null;
+        }
+        String token = getAdminToken();
+        try {
+            return fetchUserLastName(token, userId);
+        } catch (HttpClientErrorException.Unauthorized e) {
+            String refreshedToken = forceRefreshToken();
+            try {
+                return fetchUserLastName(refreshedToken, userId);
+            } catch (RestClientException re) {
+                log.warn("KeycloakAdminService : impossible de lire lastName pour userId={} apres rafraichissement du token.", userId);
+                return null;
+            }
+        } catch (RestClientException e) {
+            log.warn("KeycloakAdminService : impossible de lire lastName pour userId={}.", userId);
+            return null;
+        }
+    }
+
+    private String fetchUserLastName(String token, String userId) {
+        Map<String, Object> user = restClient.get()
+                .uri(
+                        "/admin/realms/{realm}/users/{userId}",
+                        properties.realm(),
+                        userId
+                )
+                .headers(headers -> headers.setBearerAuth(token))
+                .retrieve()
+                .body(MAP_TYPE);
+
+        if (user == null) {
+            return null;
+        }
+        Object rawLastName = user.get("lastName");
+        if (rawLastName == null) {
+            return null;
+        }
+        String trimmed = String.valueOf(rawLastName).trim();
+        return trimmed.isEmpty() ? null : trimmed;
+    }
+
     private void updateAttribute(Map<String, Object> attributes, String key, String value) {
         if (value == null || value.isBlank()) {
             attributes.remove(key);

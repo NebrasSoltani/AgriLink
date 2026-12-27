@@ -6,6 +6,7 @@ import com.agrilink.usermanagementservice.dto.request.CreateProfileRequest;
 import com.agrilink.usermanagementservice.dto.request.PublicRegisterRequest;
 import com.agrilink.usermanagementservice.dto.request.UpdateProfileRequest;
 
+import com.agrilink.usermanagementservice.dto.response.UserPublicNameResponse;
 import com.agrilink.usermanagementservice.dto.response.UserResponse;
 import com.agrilink.usermanagementservice.dto.response.UserStatisticsResponse;
 import com.agrilink.usermanagementservice.dto.response.UserSummaryResponse;
@@ -640,6 +641,23 @@ public class UserServiceImpl implements UserService {
         User user = findByKeycloakId(keycloakId);
 
         return UserMapper.toSummary(user);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public UserPublicNameResponse getPublicFarmerName(String keycloakId) {
+
+        User user = findByKeycloakId(keycloakId);
+        if (user.getUserRole() != UserRole.AGRICULTEUR) {
+            throw new UserNotFoundException("Agriculteur introuvable pour ce compte");
+        }
+
+        String keycloakLastName = keycloakAdminService.getUserLastName(keycloakId);
+        String resolvedLastName = (keycloakLastName != null && !keycloakLastName.isBlank())
+                ? keycloakLastName
+                : user.getLastName();
+
+        return new UserPublicNameResponse(user.getKeycloakId(), resolvedLastName);
     }
 
     // ==========================================

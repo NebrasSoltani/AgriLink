@@ -73,6 +73,20 @@ export class UserApiService {
     return this.http.get<UserResponse>(`${this.baseUrl}/${id}`);
   }
 
+  getUserSummaryByKeycloakId(keycloakId: string): Observable<UserResponse> {
+    return this.http.get<UserResponse>(
+      `${this.baseUrl}/keycloak/${encodeURIComponent(keycloakId)}`
+    );
+  }
+
+  getPublicFarmerName(
+    keycloakId: string
+  ): Observable<{ keycloakId: string; lastName: string }> {
+    return this.http.get<{ keycloakId: string; lastName: string }>(
+      `${this.baseUrl}/public/farmers/${encodeURIComponent(keycloakId)}`
+    );
+  }
+
   activateUser(id: number): Observable<UserResponse> {
     return this.http.patch<UserResponse>(`${this.baseUrl}/${id}/activate`, {});
   }

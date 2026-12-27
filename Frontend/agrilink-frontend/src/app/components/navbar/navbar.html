@@ -55,6 +55,61 @@
             <i class="fa fa-receipt" aria-hidden="true"></i>
           </a>
         }
+        @if (auth.hasAnyRole(['AGRICULTEUR'])) {
+          <div class="notification-bell-container">
+            <button
+              type="button"
+              class="icon-btn notification-bell"
+              (click)="toggleNotifications()"
+              [attr.aria-label]="'Notifications (' + unreadCount() + ' non lus)'"
+              title="Notifications"
+            >
+              <i class="fa fa-bell"></i>
+              @if (unreadCount() > 0) {
+                <span class="badge notification-badge">{{ unreadCount() }}</span>
+              }
+            </button>
+
+            @if (showNotifications()) {
+              <div class="notifications-dropdown">
+                <div class="notifications-header">
+                  <h3>Notifications</h3>
+                  @if (unreadCount() > 0) {
+                    <button class="mark-all-read-btn" (click)="markAllAsRead()">
+                      Tout marquer comme lu
+                    </button>
+                  }
+                </div>
+
+                @if (isLoading()) {
+                  <div class="notifications-loading">Chargement...</div>
+                } @else if (error()) {
+                  <div class="notifications-error">{{ error() }}</div>
+                } @else if (notifications().length === 0) {
+                  <div class="notifications-empty">Aucune notification</div>
+                } @else {
+                  <div class="notifications-list">
+                    @for (notif of notifications(); track notif._id) {
+                      <div
+                        class="notification-item"
+                        [class.unread]="!notif.lu"
+                        (click)="markAsRead(notif._id)"
+                      >
+                        <div class="notification-icon">
+                          <i class="fa fa-star"></i>
+                        </div>
+                        <div class="notification-content">
+                          <p class="notification-message">{{ notif.message }}</p>
+                          <span class="notification-date">{{ formatDate(notif.dateCreation) }}</span>
+                        </div>
+                      </div>
+                    }
+                  </div>
+                }
+              </div>
+            }
+          </div>
+        }
         <div class="user-menu-wrap">
           <button
             type="button"
@@ -73,9 +128,9 @@
                   <strong>{{ auth.currentUsername() }}</strong>
                   <span>{{ auth.currentRole() }}</span>
                 </div>
-                @if (auth.currentRole() === 'CLIENT') {
+                @if (auth.hasAnyRole(['CLIENT', 'AGRICULTEUR', 'ADMIN'])) {
                   <a routerLink="/reclamations" class="user-dropdown__item">
-                    <i class="fa fa-comments" aria-hidden="true"></i> Réclamations
+                    <i class="fa fa-comments" aria-hidden="true"></i> Relation Client (MS7)
                   </a>
                 }
                 <a [routerLink]="getProfileRoute()" class="user-dropdown__item">

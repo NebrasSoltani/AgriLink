@@ -3,6 +3,7 @@ package com.agrilink.usermanagementservice.controller;
 import com.agrilink.usermanagementservice.dto.request.CreateProfileRequest;
 import com.agrilink.usermanagementservice.dto.request.PublicRegisterRequest;
 import com.agrilink.usermanagementservice.dto.request.UpdateProfileRequest;
+import com.agrilink.usermanagementservice.dto.response.UserPublicNameResponse;
 import com.agrilink.usermanagementservice.dto.response.UserResponse;
 import com.agrilink.usermanagementservice.security.CurrentUser;
 import com.agrilink.usermanagementservice.service.UserService;
@@ -61,6 +62,17 @@ public class UserController {
             @Valid @RequestBody PublicRegisterRequest request
     ) {
         return service.register(request);
+    }
+
+    @Operation(
+            summary = "Recuperer le nom de famille public d'un agriculteur",
+            description = "Endpoint public (aucun JWT requis) utilise par la marketplace pour afficher le surname d'un agriculteur."
+    )
+    @GetMapping("/public/farmers/{keycloakId}")
+    public UserPublicNameResponse getPublicFarmerName(
+            @PathVariable String keycloakId
+    ) {
+        return service.getPublicFarmerName(keycloakId);
     }
 
     // ==========================================

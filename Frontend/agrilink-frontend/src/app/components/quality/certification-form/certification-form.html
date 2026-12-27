@@ -116,15 +116,7 @@
               </select>
               <small>Aucune récolte n’a été renvoyée par MS2.</small>
             } @else {
-              <input
-                type="search"
-                name="rechercheRecolte"
-                aria-label="Rechercher une récolte"
-                placeholder="Rechercher par désignation, quantité, date ou UUID..."
-                [ngModel]="harvestSearch()"
-                (ngModelChange)="harvestSearch.set($event)"
-                [disabled]="!isEditable"
-              />
+         
               <select
                 id="recolteId"
                 name="recolteId"
@@ -148,19 +140,6 @@
             }
           </div>
 
-          <div class="form-group">
-            <label for="statut">Statut initial / actuel *</label>
-            <select
-              id="statut"
-              name="statut"
-              [(ngModel)]="statut"
-              [disabled]="!isEditable"
-              required
-            >
-              <option value="VALIDEE">Validée</option>
-              <option value="EXPIREE">Expirée</option>
-            </select>
-          </div>
 
           <div class="form-group full-width">
             <label>Téléverser le certificat officiel {{ isEditMode() ? '(facultatif)' : '*' }}</label>

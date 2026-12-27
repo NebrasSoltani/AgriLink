@@ -132,9 +132,9 @@
                 <span class="cf-stock"><i class="fa fa-check"></i> {{ offer.availableStock }} {{ offer.unit }}s en stock</span>
               </div>
               <div class="cf-body">
-                <img [src]="offer.farmerAvatar" [alt]="offer.farmerName" class="cf-avatar">
+                <div class="cf-avatar" [attr.aria-label]="getFarmerSurname(offer.farmerName)" role="img">{{ getFarmerInitial(offer.farmerName) }}</div>
                 <div class="cf-info">
-                  <strong class="cf-farmer-name">{{ offer.farmerName }}</strong>
+                  <strong class="cf-farmer-name">{{ getFarmerSurname(offer.farmerName) }}</strong>
                   <span class="cf-farm-name">{{ offer.farmName }} • 📍 {{ offer.location }}</span>
                   <span class="cf-freshness">🚜 {{ offer.harvestDate }} • {{ offer.certification }}</span>
                 </div>
@@ -271,10 +271,10 @@
 
             <!-- FARMER PROFILE -->
             <div class="farmer-profile">
-              <img [src]="offer.farmerAvatar" [alt]="offer.farmerName" class="farmer-avatar-lg">
+              <div class="farmer-avatar-lg" [attr.aria-label]="getFarmerSurname(offer.farmerName)" role="img">{{ getFarmerInitial(offer.farmerName) }}</div>
               <div class="farmer-details">
                 <div class="farmer-name-row">
-                  <h3 class="farmer-name">{{ offer.farmerName }}</h3>
+                  <h3 class="farmer-name">{{ getFarmerSurname(offer.farmerName) }}</h3>
                   <span class="verified-badge" title="Agriculteur certifié AgriLink">
                     <i class="fa fa-check-circle"></i> Vérifié
                   </span>
@@ -385,7 +385,7 @@
           [class.active]="activeTab() === 'reviews'"
           (click)="setTab('reviews')"
         >
-          Avis Clients ({{ prod.reviewsCount }})
+          Avis Clients ({{ ms7Average()?.nombreAvis ?? prod.reviewsCount }})
         </button>
       </div>
 
@@ -436,9 +436,9 @@
                     <tr [class.highlighted-row]="selectedOffer()?.id === off.id">
                       <td>
                         <div class="table-farmer-cell">
-                          <img [src]="off.farmerAvatar" [alt]="off.farmerName" class="table-avatar">
+                          <div class="table-avatar" [attr.aria-label]="getFarmerSurname(off.farmerName)" role="img">{{ getFarmerInitial(off.farmerName) }}</div>
                           <div>
-                            <strong>{{ off.farmerName }}</strong>
+                            <strong>{{ getFarmerSurname(off.farmerName) }}</strong>
                             <small>{{ off.farmName }}</small>
                           </div>
                         </div>
@@ -492,23 +492,59 @@
         <!-- REVIEWS TAB -->
         @if (activeTab() === 'reviews') {
           <div class="tab-pane animate-fade">
-            <h3 class="pane-title">Avis des Consommateurs</h3>
-            <div class="reviews-container">
-              <div class="review-box">
-                <div class="review-header">
-                  <div class="reviewer-meta">
-                    <strong>Nadia Cherif</strong>
-                    <span class="review-date">Il y a 3 jours • Achat vérifié</span>
-                  </div>
-                  <div class="stars">
-                    <i class="fa fa-star"></i><i class="fa fa-star"></i><i class="fa fa-star"></i><i class="fa fa-star"></i><i class="fa fa-star"></i>
-                  </div>
-                </div>
-                <p class="review-body">
-                  « Produit reçu ultra frais le lendemain de la cueillette ! Le goût est incomparable avec ce qu'on trouve en grande surface. Je recommande particulièrement l'agriculteur {{ prod.offers[0]?.farmerName }}. »
-                </p>
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:16px;">
+              <div>
+                <h3 class="pane-title">
+                  Avis des Consommateurs (MS7)
+                  @if (selectedOffer(); as off) {
+                    — {{ getFarmerSurname(off.farmerName) }}
+                  }
+                </h3>
+                @if (ms7Average(); as avg) {
+                  <p style="margin:0;color:#4f6157;">
+                    Moyenne : <strong>{{ avg.moyenne | number:'1.1-2' }} / 5</strong> ({{ avg.nombreAvis }} avis)
+                  </p>
+                }
               </div>
+              @if (selectedOffer(); as off) {
+                <a
+                  class="btn-table-pick"
+                  routerLink="/reclamations"
+                  [queryParams]="{ agriculteurId: off.farmerId, tab: 'reviews' }"
+                >
+                  Donner / Voir les avis
+                </a>
+              }
             </div>
+
+            @if (ms7ReviewsLoading()) {
+              <p class="pane-text">Chargement des avis MS7...</p>
+            } @else if (ms7ReviewsError()) {
+              <p class="pane-text">{{ ms7ReviewsError() }}</p>
+            } @else if (ms7Reviews().length === 0) {
+              <p class="pane-text">Aucun avis enregistré dans MS7 pour cet agriculteur.</p>
+            } @else {
+              <div class="reviews-container">
+                @for (rev of ms7Reviews(); track rev._id) {
+                  <div class="review-box">
+                    <div class="review-header">
+                      <div class="reviewer-meta">
+                        <strong>Client {{ rev.clientId }}</strong>
+                        <span class="review-date">Commande n° {{ rev.commandeId }} • {{ rev.dateCreation | date:'dd/MM/yyyy' }}</span>
+                      </div>
+                      <div class="stars">
+                        @for (s of starsArray(); track s) {
+                          <i class="fa fa-star" [style.color]="s <= rev.note ? '#f5a623' : '#dce3de'"></i>
+                        }
+                      </div>
+                    </div>
+                    <p class="review-body">
+                      « {{ rev.commentaire || 'Note attribuée sans commentaire.' }} »
+                    </p>
+                  </div>
+                }
+              </div>
+            }
           </div>
         }
       </div>
@@ -552,7 +588,7 @@
           <strong class="sticky-title">{{ prod.name }}</strong>
           @if (selectedOffer(); as off) {
             <span class="sticky-farmer-tag">
-              Agriculteur : {{ off.farmerName }} ({{ off.price.toFixed(3) }} DT / {{ off.unit }})
+              Agriculteur : {{ getFarmerSurname(off.farmerName) }} ({{ off.price.toFixed(3) }} DT / {{ off.unit }})
             </span>
           }
         </div>

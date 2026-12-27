@@ -4,6 +4,7 @@ import { RouterModule } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { catchError, of } from 'rxjs';
 import { ProductService } from '../../services/product.service';
+import { getFarmerInitial, getFarmerSurname } from '../../services/farmer-display';
 import { CartService } from '../../services/cart.service';
 import { AuthService } from '../../services/auth.service';
 import { SuiviRecolteService } from '../../services/suivi-recolte.service';
@@ -23,6 +24,8 @@ export class Marketplace implements OnInit {
   readonly cart = inject(CartService);
   readonly auth = inject(AuthService);
   readonly formatMillis = formatMillis;
+  readonly getFarmerInitial = getFarmerInitial;
+  readonly getFarmerSurname = getFarmerSurname;
 
   readonly isLoading = this.productService.isLoading;
   readonly lastError = this.productService.lastError;

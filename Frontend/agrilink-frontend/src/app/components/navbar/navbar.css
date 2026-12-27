@@ -311,4 +311,137 @@
   }
 }
 
+/* Notification Bell */
+.notification-bell-container {
+  position: relative;
+}
+
+.notification-bell {
+  position: relative;
+}
+
+.notification-badge {
+  background: #e74c3c;
+  font-size: 10px;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
+}
+
+/* Notifications Dropdown */
+.notifications-dropdown {
+  position: absolute;
+  top: 48px;
+  right: 0;
+  width: 350px;
+  max-height: 400px;
+  background: #ffffff;
+  border-radius: 12px;
+  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.15);
+  border: 1px solid #e1ebe2;
+  z-index: 1100;
+  overflow: hidden;
+}
+
+.notifications-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 16px;
+  border-bottom: 1px solid #e1ebe2;
+  background: #f8fbf8;
+}
+
+.notifications-header h3 {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 800;
+  color: #1a5c38;
+}
+
+.mark-all-read-btn {
+  background: transparent;
+  border: none;
+  color: #1a5c38;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+  padding: 4px 8px;
+  border-radius: 6px;
+  transition: background 0.2s;
+}
+
+.mark-all-read-btn:hover {
+  background: #eef7ee;
+}
+
+.notifications-loading,
+.notifications-error,
+.notifications-empty {
+  padding: 30px 16px;
+  text-align: center;
+  color: #999;
+  font-size: 13px;
+}
+
+.notifications-error {
+  color: #e74c3c;
+}
+
+.notifications-list {
+  max-height: 320px;
+  overflow-y: auto;
+}
+
+.notification-item {
+  display: flex;
+  gap: 10px;
+  padding: 12px 16px;
+  border-bottom: 1px solid #f0f0f0;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+
+.notification-item:hover {
+  background: #f8fbf8;
+}
+
+.notification-item.unread {
+  background: #fff9e6;
+}
+
+.notification-item.unread:hover {
+  background: #fff3cd;
+}
+
+.notification-icon {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: #fff3cd;
+  color: #f5a623;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  font-size: 14px;
+}
+
+.notification-content {
+  flex: 1;
+  min-width: 0;
+}
+
+.notification-message {
+  margin: 0 0 4px;
+  font-size: 12px;
+  color: #333;
+  line-height: 1.4;
+}
+
+.notification-date {
+  font-size: 10px;
+  color: #999;
+}
+
 /*# sourceMappingURL=navbar.css.map */

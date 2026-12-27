@@ -14,6 +14,7 @@ import { UserRole } from '../common/enums/user-role.enum';
 import { isDuplicateKeyError } from '../common/utils/is-duplicate-key';
 import { Ms1UserSummaryDto } from '../user-management/dto/ms1-user-summary.dto';
 import { UserManagementService } from '../user-management/user-management.service';
+import { NotificationsService } from '../notifications/notifications.service';
 import { CreateReviewDto } from './dto/create-review.dto';
 import { UpdateReviewDto } from './dto/update-review.dto';
 import { Review, ReviewDocument } from './schemas/review.schema';
@@ -35,6 +36,7 @@ export class ReviewsService {
     private readonly orderManagementService: OrderManagementService,
     @InjectModel(Review.name) private readonly reviewModel: Model<Review>,
     @Optional() private readonly userManagementService?: UserManagementService,
+    @Optional() private readonly notificationsService?: NotificationsService,
   ) {}
 
   async creerAvis(
@@ -67,7 +69,17 @@ export class ReviewsService {
         dateModification: now,
       });
 
-      return await review.save();
+      const saved = await review.save();
+      await this.notificationsService?.publishReviewCreated({
+        reviewId: String(saved._id),
+        agriculteurId: saved.agriculteurId,
+        commandeId: saved.commandeId,
+        clientId: saved.clientId,
+        note: saved.note,
+        commentaire: saved.commentaire,
+        dateCreation: saved.dateCreation.toISOString(),
+      });
+      return saved;
     } catch (error) {
       if (isDuplicateKeyError(error)) {
         throw new ConflictException('Un avis existe déjà pour cette commande');

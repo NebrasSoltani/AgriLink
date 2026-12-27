@@ -865,7 +865,17 @@
   height: 28px;
   border-radius: 50%;
   border: 2px solid #ffffff;
-  object-fit: cover;
+  background: linear-gradient(135deg, #1a5c38, #2d8a56);
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-transform: uppercase;
+  user-select: none;
+  flex-shrink: 0;
+  overflow: hidden;
   margin-left: -8px;
 }
 

@@ -198,7 +198,7 @@ services:
       rabbitmq:
         condition: service_healthy
 
-  # MS6 - Quality and Certification
+    # MS6 - Quality and Certification
   quality-certification-service:
     build:
       context: ./quality-certification-service
@@ -206,22 +206,23 @@ services:
     ports:
       - "8086:8086"
     environment:
+      SERVER_PORT: "8086"
       EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://eureka:8761/eureka
+      KEYCLOAK_ISSUER_URI: http://localhost:8081/realms/agrilink
+      KEYCLOAK_JWK_SET_URI: http://keycloak:8080/realms/agrilink/protocol/openid-connect/certs
       SPRING_RABBITMQ_HOST: rabbitmq
       SPRING_RABBITMQ_PORT: "5672"
       SPRING_RABBITMQ_USERNAME: guest
       SPRING_RABBITMQ_PASSWORD: guest
       SPRING_DATASOURCE_URL: "jdbc:h2:file:/data/QualityCertification;AUTO_SERVER=TRUE"
+      SPRING_DATASOURCE_USERNAME: chaima
+      SPRING_DATASOURCE_PASSWORD: ""
       APP_FILE_UPLOAD_DIR: /uploads/rapports
+      APP_CERTIFICATION_UPLOAD_DIR: /uploads/certifications
     volumes:
       - ms6-database:/data
       - ms6-uploads:/uploads/rapports
-    depends_on:
-      eureka:
-        condition: service_started
-      rabbitmq:
-        condition: service_healthy
-
+      - ms6-certification-documents:/uploads/certifications
   # Eureka: Service Discovery et registre des microservices
   eureka:
     build:
@@ -302,5 +303,6 @@ volumes:
   ms2-database:
   ms6-database:
   ms6-uploads:
+  ms6-certification-documents:
   rabbitmq_data:
   keycloak-data:
