@@ -1,3 +1,4 @@
+import { OrderManagementService } from '../order-management/order-management.service';
 import {
   BadRequestException,
   ConflictException,
@@ -13,6 +14,7 @@ import { UserRole } from '../common/enums/user-role.enum';
 import { isDuplicateKeyError } from '../common/utils/is-duplicate-key';
 import { Ms1UserSummaryDto } from '../user-management/dto/ms1-user-summary.dto';
 import { UserManagementService } from '../user-management/user-management.service';
+import { NotificationsService } from '../notifications/notifications.service';
 import { CreateReviewDto } from './dto/create-review.dto';
 import { UpdateReviewDto } from './dto/update-review.dto';
 import { Review, ReviewDocument } from './schemas/review.schema';
@@ -31,8 +33,10 @@ export interface ReviewWithUsers extends Record<string, unknown> {
 @Injectable()
 export class ReviewsService {
   constructor(
+    private readonly orderManagementService: OrderManagementService,
     @InjectModel(Review.name) private readonly reviewModel: Model<Review>,
     @Optional() private readonly userManagementService?: UserManagementService,
+    @Optional() private readonly notificationsService?: NotificationsService,
   ) {}
 
   async creerAvis(
@@ -41,17 +45,22 @@ export class ReviewsService {
   ): Promise<ReviewDocument> {
     this.ensureClient(utilisateur);
 
-    if (dto.clientId !== utilisateur.utilisateurId) {
+    if (dto.clientId !== undefined && dto.clientId !== utilisateur.id) {
       throw new ForbiddenException(
         'Un client ne peut créer un avis que pour son propre compte',
       );
     }
 
+    await this.orderManagementService.verifyCustomerOrder(
+      dto.commandeId,
+      utilisateur.authorizationHeader,
+    );
+
     const now = new Date();
 
     try {
       const review = new this.reviewModel({
-        clientId: dto.clientId,
+        clientId: utilisateur.id,
         agriculteurId: dto.agriculteurId,
         commandeId: dto.commandeId,
         note: dto.note,
@@ -60,7 +69,17 @@ export class ReviewsService {
         dateModification: now,
       });
 
-      return await review.save();
+      const saved = await review.save();
+      await this.notificationsService?.publishReviewCreated({
+        reviewId: String(saved._id),
+        agriculteurId: saved.agriculteurId,
+        commandeId: saved.commandeId,
+        clientId: saved.clientId,
+        note: saved.note,
+        commentaire: saved.commentaire,
+        dateCreation: saved.dateCreation.toISOString(),
+      });
+      return saved;
     } catch (error) {
       if (isDuplicateKeyError(error)) {
         throw new ConflictException('Un avis existe déjà pour cette commande');
@@ -193,7 +212,7 @@ export class ReviewsService {
     review: ReviewDocument,
     utilisateur: UtilisateurReferenceDto,
   ): void {
-    if (review.clientId !== utilisateur.utilisateurId) {
+    if (review.clientId !== utilisateur.id) {
       throw new ForbiddenException(
         'Vous ne pouvez gérer que vos propres avis',
       );

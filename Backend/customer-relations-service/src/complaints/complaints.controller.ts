@@ -13,10 +13,10 @@ import {
 } from '@nestjs/common';
 import {
   ApiCreatedResponse,
+  ApiBearerAuth,
   ApiOkResponse,
   ApiOperation,
   ApiQuery,
-  ApiSecurity,
   ApiTags,
 } from '@nestjs/swagger';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
@@ -32,8 +32,7 @@ import { UpdateComplaintStatusDto } from './dto/update-complaint-status.dto';
 import { ComplaintStatus } from './enums/complaint-status.enum';
 
 @ApiTags('complaints')
-@ApiSecurity('utilisateur-id')
-@ApiSecurity('utilisateur-role')
+@ApiBearerAuth('bearer')
 @UseGuards(UtilisateurGuard, RolesGuard)
 @Controller('complaints')
 export class ComplaintsController {

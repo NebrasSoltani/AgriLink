@@ -7,8 +7,8 @@ import tn.agrilink.backend.qualitycertificationservice.entity.Certification;
 
 @Generated(
     value = "org.mapstruct.ap.MappingProcessor",
-    date = "2026-12-23T01:27:22+0100",
-    comments = "version: 1.6.3, compiler: javac, environment: Java 24.0.2 (Oracle Corporation)"
+    date = "2026-12-27T00:11:17+0100",
+    comments = "version: 1.6.3, compiler: javac, environment: Java 21.0.2 (Oracle Corporation)"
 )
 @Component
 public class CertificationMapperImpl implements CertificationMapper {
@@ -28,8 +28,13 @@ public class CertificationMapperImpl implements CertificationMapper {
         certificationDTO.setDateExpiration( certification.getDateExpiration() );
         certificationDTO.setStatut( certification.getStatut() );
         certificationDTO.setDocumentCertificat( certification.getDocumentCertificat() );
+        certificationDTO.setDocumentNomOriginal( certification.getDocumentNomOriginal() );
+        certificationDTO.setDocumentTypeMime( certification.getDocumentTypeMime() );
+        certificationDTO.setDocumentTailleOctets( certification.getDocumentTailleOctets() );
         certificationDTO.setRecolteId( certification.getRecolteId() );
         certificationDTO.setIdResponsable( certification.getIdResponsable() );
+
+        certificationDTO.setDocumentTeleverse( certification.getDocumentCleStockage() != null );
 
         return certificationDTO;
     }
@@ -49,6 +54,9 @@ public class CertificationMapperImpl implements CertificationMapper {
         certification.setDateExpiration( dto.getDateExpiration() );
         certification.setStatut( dto.getStatut() );
         certification.setDocumentCertificat( dto.getDocumentCertificat() );
+        certification.setDocumentNomOriginal( dto.getDocumentNomOriginal() );
+        certification.setDocumentTypeMime( dto.getDocumentTypeMime() );
+        certification.setDocumentTailleOctets( dto.getDocumentTailleOctets() );
         certification.setRecolteId( dto.getRecolteId() );
         certification.setIdResponsable( dto.getIdResponsable() );
 

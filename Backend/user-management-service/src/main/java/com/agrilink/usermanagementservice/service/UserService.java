@@ -6,6 +6,7 @@ import com.agrilink.usermanagementservice.dto.request.CreateProfileRequest;
 import com.agrilink.usermanagementservice.dto.request.PublicRegisterRequest;
 import com.agrilink.usermanagementservice.dto.request.UpdateProfileRequest;
 
+import com.agrilink.usermanagementservice.dto.response.UserPublicNameResponse;
 import com.agrilink.usermanagementservice.dto.response.UserResponse;
 import com.agrilink.usermanagementservice.dto.response.UserStatisticsResponse;
 import com.agrilink.usermanagementservice.dto.response.UserSummaryResponse;
@@ -59,4 +60,7 @@ public interface UserService {
 
     // Communication avec les autres microservices
     UserSummaryResponse getSummary(String keycloakId);
+
+    // Affichage public du nom de famille d'un agriculteur (marketplace / offres)
+    UserPublicNameResponse getPublicFarmerName(String keycloakId);
 }

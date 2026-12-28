@@ -1,21 +1,23 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { OrderResponse, OrderStatus } from '../../models/order.model';
-import { CustomerContextService } from '../../services/customer-context.service';
 import { OrderApiService } from '../../services/order-api.service';
-import { ORDER_STATUS_LABELS, orderDate, orderMoney } from './order-view';
+import { OrderReviewModal } from './order-review-modal/order-review-modal';
+import { ORDER_STATUS_LABELS, lineName, orderDate, orderMoney } from './order-view';
 
 @Component({
   selector: 'app-order-history',
   standalone: true,
-  imports: [RouterLink],
+  imports: [RouterLink, OrderReviewModal],
   templateUrl: './order-history.html',
   styleUrl: './order-history.css',
 })
 export class OrderHistory {
   private readonly api = inject(OrderApiService);
-  readonly customer = inject(CustomerContextService);
+  readonly productNames = signal<Record<number, string>>({});
+  productName(id: number): string { return lineName(this.productNames(), id); }
   readonly orders = signal<OrderResponse[]>([]);
+  readonly reviewOrder = signal<OrderResponse | null>(null);
   readonly loading = signal(true);
   readonly error = signal('');
   readonly filter = signal<OrderStatus | 'ALL'>('ALL');
@@ -34,13 +36,9 @@ export class OrderHistory {
     if (this.loading() && this.orders().length) return;
     this.loading.set(true);
     this.error.set('');
-    if (!this.customer.developmentMode) {
-      this.error.set('Identité client indisponible. Connectez-vous pour consulter vos commandes.');
-      this.loading.set(false);
-      return;
-    }
     this.api.getCustomerOrders().subscribe({
       next: orders => {
+        this.api.productNames(orders).subscribe(names => this.productNames.set(names));
         this.orders.set([...orders].sort((a, b) =>
           b.dateCommande.localeCompare(a.dateCommande) || b.id - a.id));
         this.loading.set(false);
@@ -51,5 +49,15 @@ export class OrderHistory {
 
   changeFilter(value: string): void {
     if (value === 'ALL' || value in ORDER_STATUS_LABELS) this.filter.set(value as OrderStatus | 'ALL');
+  }
+
+  openReviewModal(order: OrderResponse): void {
+    if (order.statut === 'DELIVERED') {
+      this.reviewOrder.set(order);
+    }
+  }
+
+  closeReviewModal(): void {
+    this.reviewOrder.set(null);
   }
 }

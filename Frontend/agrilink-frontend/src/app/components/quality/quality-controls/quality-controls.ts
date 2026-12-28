@@ -1,7 +1,7 @@
 import { Component, computed, inject, OnInit, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { RouterModule } from '@angular/router';
+import { RouterModule, ActivatedRoute } from '@angular/router';
 
 import { ControleQualiteService } from '../../../services/controle-qualite.service';
 import {
@@ -27,6 +27,7 @@ import {
 })
 export class QualityControls implements OnInit {
   private readonly service = inject(ControleQualiteService);
+  private readonly route = inject(ActivatedRoute);
 
   responsableLabel(control: ControleQualiteDTO): string {
     const nom = [control.responsableFirstName, control.responsableLastName]
@@ -100,6 +101,10 @@ export class QualityControls implements OnInit {
 
   ngOnInit(): void {
     this.loadControls();
+    const recolteId = this.route.snapshot.queryParamMap?.get('recolteId')?.trim();
+    if (recolteId) {
+      this.loadHarvestHistory(recolteId);
+    }
   }
 
   loadControls(): void {
@@ -150,48 +155,6 @@ export class QualityControls implements OnInit {
     this.selectedControl.set(null);
   }
 
-  finalizeControl(control: ControleQualiteDTO): void {
-    if (control.statut !== 'EN_COURS') {
-      return;
-    }
-
-    const warning = !control.decision
-      ? ' Attention : aucune décision qualité n’est encore renseignée.'
-      : '';
-    const confirmed = window.confirm(
-      `Voulez-vous finaliser le contrôle #${control.idControle} (statut Terminé) ?${warning} Une fois terminé, il ne pourra plus être modifié.`
-    );
-    if (!confirmed) {
-      return;
-    }
-
-    this.errorMessage.set('');
-    this.successMessage.set('');
-    this.actionLoadingId.set(control.idControle);
-
-    this.service.changeStatus(control.idControle, 'TERMINE').subscribe({
-      next: updated => {
-        this.actionLoadingId.set(null);
-        this.successMessage.set(
-          `Le contrôle #${updated.idControle} a été finalisé avec succès.`
-        );
-        if (this.selectedControl()?.idControle === updated.idControle) {
-          this.selectedControl.set(updated);
-        }
-        this.loadControls();
-        if (this.historyQueried() && this.historyRecolteId().trim() === updated.recolteId) {
-          this.loadHarvestHistory(updated.recolteId);
-        }
-      },
-      error: error => {
-        this.actionLoadingId.set(null);
-        this.errorMessage.set(
-          extractApiErrorMessage(error, 'Impossible de finaliser ce contrôle.')
-        );
-      }
-    });
-  }
-
   cancelControl(id: number): void {
     const confirmed = window.confirm(
       `Voulez-vous vraiment annuler le contrôle numéro ${id} ? Cette action est définitive.`
@@ -231,6 +194,12 @@ export class QualityControls implements OnInit {
 
     if (!targetId) {
       this.historyError.set('Veuillez saisir un identifiant de récolte (UUID).');
+      return;
+    }
+
+    const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+    if (!uuidRegex.test(targetId)) {
+      this.historyError.set('L’identifiant de récolte saisi n’est pas un UUID valide.');
       return;
     }
 

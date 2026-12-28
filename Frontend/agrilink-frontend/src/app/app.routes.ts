@@ -19,6 +19,10 @@ import { QualityControlForm } from './components/quality/quality-control-form/qu
 import { Certifications } from './components/quality/certifications/certifications';
 import { CertificationForm } from './components/quality/certification-form/certification-form';
 import { QualityReports } from './components/quality/quality-reports/quality-reports';
+import { QualityHarvestTracking } from './components/quality/quality-harvest-tracking/quality-harvest-tracking';
+import { TransporterDashboard } from './pages/delivery/transporter/transporter-dashboard';
+import { ClientDeliveryTracking } from './pages/delivery/client/client-delivery-tracking';
+import { AdminDeliveryManagement } from './pages/delivery/admin/admin-delivery-management';
 import { authGuard } from './guards/auth.guard';
 import { roleGuard } from './guards/role.guard';
 
@@ -28,6 +32,8 @@ export const routes: Routes = [
   { path: 'panier', component: Cart },
   { path: 'commandes', component: OrderHistory },
   { path: 'commandes/:id', component: OrderDetails },
+  { path: 'reclamations', loadComponent: () => import('./components/complaints/complaints').then(m => m.Complaints) },
+  { path: 'relation-client', redirectTo: 'reclamations', pathMatch: 'full' },
   { path: 'shop', redirectTo: 'marketplace', pathMatch: 'full' },
   { path: 'product/:id', component: ProductDetails },
   { path: 'product', redirectTo: 'marketplace', pathMatch: 'full' },
@@ -77,6 +83,7 @@ export const routes: Routes = [
 
   //MS6:controle des qualités 
   { path: 'espace-qualite', component: QualityDashboard, canActivate: [roleGuard], data: { roles: ['RESPONSABLE_QUALITE'] } },
+  { path: 'espace-qualite/suivis-recoltes', component: QualityHarvestTracking, canActivate: [roleGuard], data: { roles: ['RESPONSABLE_QUALITE'] } },
   { path: 'espace-qualite/controles/nouveau', component: QualityControlForm, canActivate: [roleGuard], data: { roles: ['RESPONSABLE_QUALITE'] } },
   { path: 'espace-qualite/controles/:id/modifier', component: QualityControlForm, canActivate: [roleGuard], data: { roles: ['RESPONSABLE_QUALITE'] } },
   { path: 'espace-qualite/controles', component: QualityControls, canActivate: [roleGuard], data: { roles: ['RESPONSABLE_QUALITE'] } },
@@ -133,6 +140,25 @@ export const routes: Routes = [
     path: 'admin/users',
     loadComponent: () => import('./components/ms1/admin-dashboard/admin-dashboard').then((m) => m.AdminDashboard),
     canActivate: [roleGuard],
+    data: { roles: ['ADMIN'], redirectToLoginOnForbidden: true }
+  },
+  // MS4 - Delivery Management (Transporteur, Client, Admin)
+  {
+    path: 'espace-transporteur',
+    component: TransporterDashboard,
+    canActivate: [authGuard, roleGuard],
+    data: { roles: ['TRANSPORTEUR'], redirectToLoginOnForbidden: true }
+  },
+  {
+    path: 'suivi-livraison',
+    component: ClientDeliveryTracking,
+    canActivate: [authGuard, roleGuard],
+    data: { roles: ['CLIENT'], redirectToLoginOnForbidden: true }
+  },
+  {
+    path: 'admin/deliveries',
+    component: AdminDeliveryManagement,
+    canActivate: [authGuard, roleGuard],
     data: { roles: ['ADMIN'], redirectToLoginOnForbidden: true }
   },
   { path: '**', redirectTo: '' }

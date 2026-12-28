@@ -1,4 +1,5 @@
 export enum UserRole {
+  TRANSPORTEUR = 'TRANSPORTEUR',
   CLIENT = 'CLIENT',
   ADMIN = 'ADMIN',
   AGRICULTEUR = 'AGRICULTEUR',

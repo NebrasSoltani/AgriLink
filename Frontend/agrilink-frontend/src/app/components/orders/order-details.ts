@@ -2,27 +2,30 @@ import { Component, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { OrderResponse } from '../../models/order.model';
-import { CustomerContextService } from '../../services/customer-context.service';
 import { OrderApiService } from '../../services/order-api.service';
-import { DELIVERY_STAGES, ORDER_STATUS_LABELS, canCancelOrder, canConfirmOrder, orderDate, orderMoney, orderStageIndex } from './order-view';
+import { OrderReviewModal } from './order-review-modal/order-review-modal';
+import { DELIVERY_STAGES, ORDER_STATUS_LABELS, lineName, canCancelOrder, canConfirmOrder, orderDate, orderMoney, orderStageIndex } from './order-view';
+
+const REVIEW_PROMPT_PREFIX = 'agrilink.ms7.review-prompted.';
 
 @Component({
   selector: 'app-order-details',
   standalone: true,
-  imports: [RouterLink],
+  imports: [RouterLink, OrderReviewModal],
   templateUrl: './order-details.html',
   styleUrl: './order-details.css',
 })
 export class OrderDetails {
   private readonly route = inject(ActivatedRoute);
   private readonly api = inject(OrderApiService);
-  readonly customer = inject(CustomerContextService);
+
   readonly order = signal<OrderResponse | null>(null);
   readonly productNames = signal<Record<number, string>>({});
   readonly loading = signal(true);
   readonly pending = signal(false);
   readonly error = signal('');
   readonly actionError = signal('');
+  readonly showReviewModal = signal(false);
   readonly stages = DELIVERY_STAGES;
   readonly labels = ORDER_STATUS_LABELS;
   readonly date = orderDate;
@@ -43,15 +46,9 @@ export class OrderDetails {
         this.load(id);
       }
     });
-    if (this.customer.developmentMode) {
-      this.api.getDevelopmentProducts().subscribe({
-        next: products => this.productNames.set(Object.fromEntries(products.map(p => [p.id, p.name]))),
-        error: () => this.productNames.set({}),
-      });
-    }
   }
 
-  productName(id: number): string { return this.productNames()[id] ?? `Produit n° ${id}`; }
+  productName(id: number): string { return lineName(this.productNames(), id); }
   stageIndex(order: OrderResponse): number { return orderStageIndex(order.statut); }
 
   refresh(): void {
@@ -63,13 +60,15 @@ export class OrderDetails {
     this.loading.set(true);
     this.error.set('');
     this.actionError.set('');
-    if (!this.customer.developmentMode) {
-      this.error.set('Identité client indisponible. Connectez-vous pour consulter vos commandes.');
-      this.loading.set(false);
-      return;
-    }
     this.api.getOrder(id).subscribe({
-      next: order => { this.order.set(order); this.loading.set(false); },
+      next: order => {
+        this.order.set(order);
+        this.loading.set(false);
+        this.maybeOpenDeliveryReviewModal(order);
+        this.api.productNames([order]).subscribe(names => {
+          if (this.order()?.id === id) this.productNames.set(names);
+        });
+      },
       error: error => {
         this.error.set(/^Order \d+ not found/.test(error.message) ? 'Commande introuvable.' : error.message);
         this.loading.set(false);
@@ -98,5 +97,36 @@ export class OrderDetails {
       next: order => { this.order.set(order); this.pending.set(false); },
       error: error => { this.actionError.set(error.message); this.pending.set(false); },
     });
+  }
+
+  openReviewModal(): void {
+    if (this.order()?.statut === 'DELIVERED') {
+      this.showReviewModal.set(true);
+    }
+  }
+
+  closeReviewModal(): void {
+    const id = this.order()?.id;
+    if (id && typeof localStorage !== 'undefined') {
+      localStorage.setItem(`${REVIEW_PROMPT_PREFIX}${id}`, '1');
+    }
+    this.showReviewModal.set(false);
+  }
+
+  onReviewSubmitted(): void {
+    const id = this.order()?.id;
+    if (id && typeof localStorage !== 'undefined') {
+      localStorage.setItem(`${REVIEW_PROMPT_PREFIX}${id}`, '1');
+    }
+  }
+
+  private maybeOpenDeliveryReviewModal(order: OrderResponse): void {
+    if (order.statut !== 'DELIVERED' || typeof localStorage === 'undefined') {
+      return;
+    }
+    const key = `${REVIEW_PROMPT_PREFIX}${order.id}`;
+    if (!localStorage.getItem(key)) {
+      this.showReviewModal.set(true);
+    }
   }
 }

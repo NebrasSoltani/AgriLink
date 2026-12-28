@@ -1,0 +1,127 @@
+<div class="review-modal-backdrop" (click)="close()" role="presentation">
+  <section
+    class="review-modal"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="review-modal-title"
+    (click)="$event.stopPropagation()"
+  >
+    <header class="review-modal__header">
+      <div>
+        <span class="review-modal__eyebrow">Commande livrée n° {{ order().id }}</span>
+        <h2 id="review-modal-title">Donnez votre avis sur l’agriculteur</h2>
+      </div>
+      <button type="button" class="review-modal__close" (click)="close()" aria-label="Fermer">
+        <i class="fa fa-times" aria-hidden="true"></i>
+      </button>
+    </header>
+
+    @if (success()) {
+      <div class="review-modal__success" role="status">
+        <i class="fa fa-check-circle" aria-hidden="true"></i>
+        <div>
+          <strong>{{ success() }}</strong>
+          <p>Votre évaluation aide les autres clients et valorise le travail du producteur.</p>
+        </div>
+      </div>
+      <div class="review-modal__footer">
+        <button type="button" class="btn-primary" (click)="close()">Fermer</button>
+      </div>
+    } @else {
+      @if (loadingFarmers()) {
+        <p class="review-modal__loading" role="status">
+          <i class="fa fa-spinner fa-spin" aria-hidden="true"></i>
+          Recherche des agriculteurs concernés par la commande…
+        </p>
+      } @else {
+        <form class="review-modal__form" (ngSubmit)="submit()">
+          @if (farmers().length > 0) {
+            <div class="review-modal__field">
+              <label>
+                {{ farmers().length > 1 ? 'Agriculteurs concernés par votre commande' : 'Agriculteur concerné' }}
+              </label>
+              <div class="farmer-options">
+                @for (farmer of farmers(); track farmer.farmerId) {
+                  <label
+                    class="farmer-option"
+                    [class.selected]="selectedFarmerId() === farmer.farmerId"
+                  >
+                    <input
+                      type="radio"
+                      name="selectedFarmer"
+                      [value]="farmer.farmerId"
+                      [ngModel]="selectedFarmerId()"
+                      (ngModelChange)="selectedFarmerId.set($event)"
+                    />
+                    <div class="farmer-option__body">
+                      <strong>{{ farmer.farmerName }}</strong>
+                      <small>{{ farmer.products.join(' · ') }}</small>
+                    </div>
+                  </label>
+                }
+              </div>
+            </div>
+          } @else {
+            <div class="review-modal__field">
+              <label for="modal-farmer-id">Identifiant de l’agriculteur (UUID)</label>
+              <input
+                id="modal-farmer-id"
+                type="text"
+                name="selectedFarmerId"
+                [ngModel]="selectedFarmerId()"
+                (ngModelChange)="selectedFarmerId.set($event)"
+                placeholder="UUID de l’agriculteur"
+                required
+              />
+            </div>
+          }
+
+          <div class="review-modal__field">
+            <label>Votre note</label>
+            <div class="star-picker" role="radiogroup" aria-label="Note de 1 à 5 étoiles">
+              @for (s of stars; track s) {
+                <button
+                  type="button"
+                  class="star-btn"
+                  [class.active]="s <= note()"
+                  (click)="note.set(s)"
+                  [attr.aria-label]="s + ' étoile(s)'"
+                >
+                  <i class="fa fa-star" aria-hidden="true"></i>
+                </button>
+              }
+              <span class="star-value">{{ note() }} / 5</span>
+            </div>
+          </div>
+
+          <div class="review-modal__field">
+            <label for="modal-comment">Commentaire (facultatif)</label>
+            <textarea
+              id="modal-comment"
+              name="commentaire"
+              rows="3"
+              maxlength="1000"
+              [ngModel]="commentaire()"
+              (ngModelChange)="commentaire.set($event)"
+              placeholder="Qualité des produits, fraîcheur, emballage..."
+            ></textarea>
+          </div>
+
+          @if (error()) {
+            <div class="review-modal__error" role="alert">
+              <i class="fa fa-exclamation-triangle" aria-hidden="true"></i>
+              <span>{{ error() }}</span>
+            </div>
+          }
+
+          <div class="review-modal__footer">
+            <button type="button" class="btn-secondary" (click)="close()">Plus tard</button>
+            <button type="submit" class="btn-primary" [disabled]="submitting()">
+              {{ submitting() ? 'Envoi…' : 'Publier mon avis' }}
+            </button>
+          </div>
+        </form>
+      }
+    }
+  </section>
+</div>

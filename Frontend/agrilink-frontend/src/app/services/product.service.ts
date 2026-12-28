@@ -3,6 +3,7 @@ import { Observable, catchError, forkJoin, map, of, switchMap, tap, throwError }
 import { Product, FarmerOffer, Harvest, FarmerProfile } from '../models/product.model';
 import { AgriculturalApiService } from './agricultural-api.service';
 import { AuthService } from './auth.service';
+import { UserApiService } from './user-api.service';
 import {
   Ms2StatutRecolte,
   OffreCreationDTO,
@@ -28,6 +29,8 @@ const DEFAULT_FARMER_AVATAR =
 export class ProductService {
   private readonly ms2Api = inject(AgriculturalApiService);
   private readonly authService = inject(AuthService);
+  private readonly userApi = inject(UserApiService);
+  private readonly requestedFarmerIds = new Set<string>();
 
   readonly backendConnected = signal<boolean>(false);
   readonly isLoading = signal<boolean>(false);
@@ -697,14 +700,48 @@ export class ProductService {
     });
   }
 
+  private resolveFarmerSurname(farmerId: string): void {
+    if (
+      !farmerId ||
+      !UUID_REGEX.test(farmerId) ||
+      this.requestedFarmerIds.has(farmerId) ||
+      this.farmers().some((f) => f.id === farmerId)
+    ) {
+      return;
+    }
+
+    this.requestedFarmerIds.add(farmerId);
+    this.userApi
+      .getPublicFarmerName(farmerId)
+      .pipe(catchError(() => of(null)))
+      .subscribe((user) => {
+        const lastName = user?.lastName?.trim();
+        if (!lastName) {
+          return;
+        }
+        this.ensureAuthenticatedFarmerProfile(farmerId, lastName);
+        this.products.update((list) =>
+          list.map((prod) => ({
+            ...prod,
+            offers: prod.offers.map((off) =>
+              off.farmerId === farmerId
+                ? { ...off, farmerName: lastName, farmName: `Exploitation ${lastName}` }
+                : off
+            ),
+          }))
+        );
+      });
+  }
+
   private getFarmerInfo(farmerId: string): FarmerProfile {
     const found = this.farmers().find((f) => f.id === farmerId);
     if (found) {
       return found;
     }
+    this.resolveFarmerSurname(farmerId);
     return {
       id: farmerId,
-      name: `Producteur #${farmerId.slice(0, 8)}`,
+      name: 'Agriculteur',
       farmName: 'Ferme Partenaire AgriLink',
       avatar: DEFAULT_FARMER_AVATAR,
       location: 'Tunisie',

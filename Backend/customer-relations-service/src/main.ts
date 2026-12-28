@@ -3,10 +3,6 @@ import { NestFactory } from '@nestjs/core';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import { AppModule } from './app.module';
 import { EurekaService } from './eureka/eureka.service';
-import {
-  UTILISATEUR_ID_HEADER,
-  UTILISATEUR_ROLE_HEADER,
-} from './common/constants/auth-headers';
 import { AllExceptionsFilter } from './common/filters/all-exceptions.filter';
 
 async function bootstrap() {
@@ -27,22 +23,13 @@ async function bootstrap() {
   const config = new DocumentBuilder()
     .setTitle('AgriLink MS7 - Customer Relations')
     .setDescription(
-      'Gestion des avis et des réclamations. ' +
-        `L'identité locale utilise ${UTILISATEUR_ID_HEADER} et ${UTILISATEUR_ROLE_HEADER}, ` +
-        'et la communication synchrone vers MS1 (User Management) utilise Eureka et un jeton Bearer Keycloak.',
+      'Gestion des avis, des réclamations et des messages. ' +
+        'Identité vérifiée par MS1 avec le jeton Bearer Keycloak. Commandes vérifiées par MS3.',
     )
     .setVersion('1.0')
     .addBearerAuth(
       { type: 'http', scheme: 'bearer', bearerFormat: 'JWT' },
       'bearer',
-    )
-    .addApiKey(
-      { type: 'apiKey', in: 'header', name: UTILISATEUR_ID_HEADER },
-      'utilisateur-id',
-    )
-    .addApiKey(
-      { type: 'apiKey', in: 'header', name: UTILISATEUR_ROLE_HEADER },
-      'utilisateur-role',
     )
     .build();
 

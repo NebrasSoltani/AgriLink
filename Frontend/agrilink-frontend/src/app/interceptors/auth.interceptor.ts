@@ -4,21 +4,32 @@ import { catchError, from, switchMap, throwError } from 'rxjs';
 import { MS1_API_CONFIG } from '../config/ms1-api.config';
 import { AuthService } from '../services/auth.service';
 import { QUALITY_API_CONFIG } from '../config/quality-api.config';
+import { ORDER_API_CONFIG } from '../config/order-api.config';
+import { MS7_BASE_URL } from '../config/customer-relations-api.config';
 
 export const authInterceptor: HttpInterceptorFn = (req, next) => {
   const authService = inject(AuthService);
 
   const isPublicRegister = req.url.endsWith('/api/ms1/users/register');
+  const isPublicMs1Farmer = req.url.includes('/api/ms1/users/public/');
   const isKeycloakToken =
     req.url.startsWith(MS1_API_CONFIG.keycloak.baseUrl) ||
     req.url.startsWith('/realms/') ||
     req.url === MS1_API_CONFIG.keycloak.tokenUrl;
   const isMs1Request = req.url.startsWith(MS1_API_CONFIG.usersBaseUrl);
   const isMs2Request = req.url.startsWith('/api/ms2') || req.url.startsWith(`${MS1_API_CONFIG.gatewayBaseUrl}/api/ms2/`);
+  const isMs4Request = req.url.startsWith('/api/ms4') || req.url.startsWith(`${MS1_API_CONFIG.gatewayBaseUrl}/api/ms4/`);
   const isMs5Request = req.url.startsWith('/api/ms5') || req.url.startsWith(`${MS1_API_CONFIG.gatewayBaseUrl}/api/ms5/`);
   const isQualityRequest = req.url.startsWith(QUALITY_API_CONFIG.baseUrl);
-  const requiresAuthentication = isMs1Request || isMs2Request || isMs5Request || isQualityRequest;
-  const requiresToken = requiresAuthentication && !isPublicRegister && !isKeycloakToken;
+  const ordersUrl = `${inject(ORDER_API_CONFIG).baseUrl.replace(/\/$/, '')}/api/orders`;
+  const isMs3Request = req.url === ordersUrl || req.url.startsWith(`${ordersUrl}/`) || req.url.startsWith(`${ordersUrl}?`);
+  const isMs7Request = req.url.startsWith(MS7_BASE_URL);
+  const requiresAuthentication = isMs1Request || isMs2Request || isMs3Request || isMs4Request || isMs5Request || isMs7Request || isQualityRequest;
+  const requiresToken =
+    requiresAuthentication &&
+    !isPublicRegister &&
+    !isPublicMs1Farmer &&
+    !isKeycloakToken;
 
   const attachToken = (token: string | null) => {
     if (!token) {
@@ -27,15 +38,6 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
     const headers: Record<string, string> = {
       Authorization: `Bearer ${token}`,
     };
-    const session = authService.session();
-    if (isMs2Request && session) {
-      if (session.keycloakId) {
-        headers['X-User-Id'] = session.keycloakId;
-      }
-      if (session.primaryRole) {
-        headers['X-User-Role'] = session.primaryRole;
-      }
-    }
     return next(req.clone({ setHeaders: headers }));
   };
 

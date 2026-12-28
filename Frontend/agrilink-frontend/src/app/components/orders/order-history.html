@@ -14,10 +14,6 @@
         <div class="overview-tile"><span class="overview-icon"><i class="fa fa-check-circle" aria-hidden="true"></i></span><div><small>Livrées</small><strong>{{ deliveredCount() }}</strong></div></div>
       </div>
     }
-    <p class="dev-note" role="note"><i class="fa fa-info-circle" aria-hidden="true"></i>
-      @if (customer.developmentMode) { Identité client simulée pour la démo : client {{ customer.customerId }}. }
-      @else { L’identité client de démonstration est désactivée. }
-    </p>
 
     <div class="toolbar">
       <div class="filter-tabs" role="group" aria-label="Filtrer par statut">
@@ -32,6 +28,7 @@
     @if (loading()) { <p class="state" role="status"><i class="fa fa-circle-notch fa-spin" aria-hidden="true"></i> Chargement de vos commandes…</p> }
     @else if (error()) {
       <div class="state error" role="alert">{{ error() }}
+        <a routerLink="/login">Se connecter</a>
         <button type="button" (click)="refresh()">Réessayer</button>
       </div>
     }
@@ -39,7 +36,7 @@
       <div class="state empty"><i class="fa fa-box-open" aria-hidden="true"></i>
         <h2>Aucune commande pour le moment</h2>
         <p>Vos futures commandes apparaîtront ici.</p>
-        <a class="btn-primary" routerLink="/panier">Découvrir les produits</a>
+        <a class="btn-primary" routerLink="/marketplace">Découvrir les produits</a>
       </div>
     }
     @else if (!visibleOrders().length) {
@@ -55,7 +52,7 @@
                 <p>{{ date(order.dateCommande) }} · {{ order.lignes.length }} article(s)</p>
                 <div class="line-previews" aria-label="Références des produits commandés">
                   @for (line of order.lignes.slice(0, 3); track line.id) {
-                    <span class="preview-thumb" [attr.data-product]="line.produitId" [title]="'Produit n° ' + line.produitId"><i class="fa fa-leaf" aria-hidden="true"></i></span>
+                    <span class="line-label">{{ productName(line.produitId) }} · {{ line.quantite }} kg</span>
                   }
                   @if (order.lignes.length > 3) { <span class="preview-more">+{{ order.lignes.length - 3 }}</span> }
                 </div></div>
@@ -64,9 +61,21 @@
               <div class="order-total"><small>Total officiel</small><strong>{{ money(order.montantTotal) }} TND</strong></div></div>
             <a class="details-link" [routerLink]="['/commandes', order.id]">Voir les détails
               <i class="fa fa-arrow-right" aria-hidden="true"></i></a>
+            @if (order.statut === 'DELIVERED') {
+              <button type="button" class="details-link" (click)="openReviewModal(order)">
+                <i class="fa fa-star" aria-hidden="true"></i> Donner mon avis
+              </button>
+            }
           </article>
         }
       </div>
     }
   </div>
 </main>
+
+@if (reviewOrder(); as targetOrder) {
+  <app-order-review-modal
+    [order]="targetOrder"
+    (closed)="closeReviewModal()"
+  />
+}
