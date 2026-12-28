@@ -85,8 +85,12 @@
                 <strong class="si-val">{{ h.parcelName }}</strong>
               </div>
               <div class="spec-item">
-                <span class="si-label"><i class="fa fa-weight-hanging"></i> Quantité :</span>
+                <span class="si-label"><i class="fa fa-weight-hanging"></i> Quantité dispo :</span>
                 <strong class="si-val highlight-qty">{{ h.quantity | number }} {{ h.unit }}</strong>
+              </div>
+              <div class="spec-item">
+                <span class="si-label"><i class="fa fa-truck-loading"></i> Reçue (Coopérative) :</span>
+                <strong class="si-val">{{ (h.receivedQuantity ?? 0) | number }} {{ h.unit }}</strong>
               </div>
               <div class="spec-item">
                 <span class="si-label"><i class="fa fa-award"></i> Calibre &amp; Qualité :</span>

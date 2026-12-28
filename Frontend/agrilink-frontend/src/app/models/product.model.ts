@@ -35,6 +35,8 @@ export interface Harvest {
   parcelName: string; // Ex: Parcelle Est, Verger Vallée, Serre 2
   harvestDate: string;
   quantity: number;
+  totalQuantity?: number;
+  receivedQuantity?: number;
   unit: string;
   qualityGrade: string; // Ex: Extra, Premier Choix, Calibre 1
   method: string; // Ex: Cueillette manuelle, À pleine maturité
