@@ -37,7 +37,10 @@ public class SecurityConfig {
                         .pathMatchers(HttpMethod.GET, "/api/ms1/users/public/farmers/**").permitAll()
                         .pathMatchers(HttpMethod.GET,
                                 "/api/ms2/marketplace/**",
-                                "/api/ms2/products/**"
+                                "/api/ms2/products/**",
+                                "/api/ms5/swagger-ui.html",
+                                "/api/ms5/swagger-ui/**",
+                                "/api/ms5/v3/api-docs/**"
                         ).permitAll()
                         .anyExchange().authenticated()
                 )
