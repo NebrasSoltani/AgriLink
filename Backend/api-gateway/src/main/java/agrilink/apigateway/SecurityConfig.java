@@ -37,7 +37,9 @@ public class SecurityConfig {
                         .pathMatchers(HttpMethod.GET, "/api/ms1/users/public/farmers/**").permitAll()
                         .pathMatchers(HttpMethod.GET,
                                 "/api/ms2/marketplace/**",
-                                "/api/ms2/products/**"
+                                "/api/ms2/products/**",
+                                "/api/qualite-agricole/public/**",
+                                "/api/ms7/reviews/agriculteur/**"
                         ).permitAll()
                         .anyExchange().authenticated()
                 )

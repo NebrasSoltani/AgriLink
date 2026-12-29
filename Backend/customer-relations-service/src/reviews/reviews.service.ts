@@ -6,6 +6,7 @@ import {
   Injectable,
   NotFoundException,
   Optional,
+  UnauthorizedException,
 } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
@@ -137,11 +138,24 @@ export class ReviewsService {
     return review;
   }
 
+  async obtenirAvisParIdAutorise(
+    id: string,
+    utilisateur: UtilisateurReferenceDto,
+  ): Promise<ReviewDocument> {
+    const review = await this.obtenirAvisParId(id);
+    this.ensureCanViewReview(review, utilisateur);
+    return review;
+  }
+
   async obtenirAvisAvecUtilisateurs(
     id: string,
     authorization?: string,
+    utilisateur?: UtilisateurReferenceDto,
   ): Promise<ReviewWithUsers> {
     const review = await this.obtenirAvisParId(id);
+    if (utilisateur) {
+      this.ensureCanViewReview(review, utilisateur);
+    }
     const base =
       typeof (review as { toObject?: () => Record<string, unknown> })
         .toObject === 'function'
@@ -152,15 +166,29 @@ export class ReviewsService {
       return { ...base, client: null, agriculteur: null };
     }
 
+    const fetchUser = async (
+      keycloakId: string,
+    ): Promise<Ms1UserSummaryDto | null> => {
+      try {
+        return await this.userManagementService!.getUserByKeycloakId(
+          keycloakId,
+          authorization,
+        );
+      } catch (error) {
+        if (
+          error instanceof ForbiddenException ||
+          error instanceof UnauthorizedException ||
+          error instanceof NotFoundException
+        ) {
+          return null;
+        }
+        throw error;
+      }
+    };
+
     const [client, agriculteur] = await Promise.all([
-      this.userManagementService.getUserByKeycloakId(
-        review.clientId,
-        authorization,
-      ),
-      this.userManagementService.getUserByKeycloakId(
-        review.agriculteurId,
-        authorization,
-      ),
+      fetchUser(review.clientId),
+      fetchUser(review.agriculteurId),
     ]);
 
     return {
@@ -170,7 +198,9 @@ export class ReviewsService {
     };
   }
 
-  async obtenirAvisParAgriculteur(agriculteurId: string): Promise<ReviewDocument[]> {
+  async obtenirAvisParAgriculteur(
+    agriculteurId: string,
+  ): Promise<ReviewDocument[]> {
     return this.reviewModel
       .find({ agriculteurId })
       .sort({ dateCreation: -1 })
@@ -205,6 +235,23 @@ export class ReviewsService {
   private ensureClient(utilisateur: UtilisateurReferenceDto): void {
     if (utilisateur.role !== UserRole.CLIENT) {
       throw new ForbiddenException('Seul un client peut gérer ses avis');
+    }
+  }
+
+  private ensureCanViewReview(
+    review: ReviewDocument,
+    utilisateur: UtilisateurReferenceDto,
+  ): void {
+    const isAuthorClient =
+      utilisateur.role === UserRole.CLIENT &&
+      review.clientId === utilisateur.id;
+    const isConcernedFarmer =
+      utilisateur.role === UserRole.AGRICULTEUR &&
+      review.agriculteurId === utilisateur.id;
+    if (!isAuthorClient && !isConcernedFarmer) {
+      throw new ForbiddenException(
+        'Seul l’agriculteur concerné peut consulter cet avis',
+      );
     }
   }
 

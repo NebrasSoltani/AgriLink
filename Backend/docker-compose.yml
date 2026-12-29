@@ -1,5 +1,21 @@
 
 services:
+  # Config Server - Configuration centralisée
+  config-server:
+    build:
+      context: ./config-server
+    image: agrilink-config-server:latest
+    ports:
+      - "8889:8888"
+    environment:
+      SPRING_PROFILES_ACTIVE: native
+      EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://eureka:8761/eureka
+    volumes:
+      - ./config:/config:ro
+    depends_on:
+      eureka:
+        condition: service_started
+
   # MS1 - User Management: Gestion des utilisateurs
   user-management-service:
     build:
@@ -20,6 +36,10 @@ services:
       SPRING_RABBITMQ_PORT: "5672"
       SPRING_RABBITMQ_USERNAME: guest
       SPRING_RABBITMQ_PASSWORD: guest
+      SPRING_CONFIG_IMPORT: "configserver:http://config-server:8888"
+      SPRING_CLOUD_CONFIG_ENABLED: "true"
+      CONFIG_SERVER_URL: "http://config-server:8888"
+      SPRING_CLOUD_CONFIG_URI: "http://config-server:8888"
     volumes:
       - ./user-management-service/data:/app/data
     depends_on:
@@ -29,6 +49,94 @@ services:
         condition: service_healthy
       keycloak:
         condition: service_healthy
+      config-server:
+        condition: service_started
+
+  # MS2 - Agricultural Management: Gestion agricole
+  agricultural-management-service:
+    build:
+      context: ./agricultural-management-service
+    image: agrilink-agricultural-management-service:latest
+    ports:
+      - "8082:8082"
+    environment:
+      SERVER_PORT: "8082"
+      SPRING_APPLICATION_JSON: '{"eureka":{"client":{"serviceUrl":{"defaultZone":"http://eureka:8761/eureka"}}}}'
+      EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://eureka:8761/eureka
+      SPRING_DATASOURCE_URL: "jdbc:h2:file:/data/agrilinkdb;DB_CLOSE_DELAY=-1;DB_CLOSE_ON_EXIT=FALSE"
+      SPRING_H2_CONSOLE_SETTINGS_WEB_ALLOW_OTHERS: "true"
+      SPRING_JPA_HIBERNATE_DDL_AUTO: update
+      SPRING_JPA_HIBERNATE_DIALECT: org.hibernate.dialect.H2Dialect
+      SPRING_RABBITMQ_HOST: rabbitmq
+      SPRING_RABBITMQ_PORT: "5672"
+      SPRING_RABBITMQ_USERNAME: guest
+      SPRING_RABBITMQ_PASSWORD: guest
+      CLOUDINARY_CLOUD_NAME: "${CLOUDINARY_CLOUD_NAME:-dummy_cloud}"
+      CLOUDINARY_API_KEY: "${CLOUDINARY_API_KEY:-dummy_key}"
+      CLOUDINARY_API_SECRET: "${CLOUDINARY_API_SECRET:-dummy_secret}"
+      SPRING_CONFIG_IMPORT: "configserver:http://config-server:8888"
+      SPRING_CLOUD_CONFIG_ENABLED: "true"
+      CONFIG_SERVER_URL: "http://config-server:8888"
+      SPRING_CLOUD_CONFIG_URI: "http://config-server:8888"
+    volumes:
+      - ms2-database:/data
+    depends_on:
+      eureka:
+        condition: service_started
+      rabbitmq:
+        condition: service_healthy
+      config-server:
+        condition: service_started
+
+  # MS3 - Order Management
+  ms3-database:
+    image: mysql:8.4
+    environment:
+      MYSQL_ROOT_PASSWORD: "${MS3_DB_ROOT_PASSWORD:?Set MS3_DB_ROOT_PASSWORD}"
+      MYSQL_DATABASE: agrilink_orders
+      MYSQL_USER: "${MS3_DB_USERNAME:-ms3app}"
+      MYSQL_PASSWORD: "${MS3_DB_PASSWORD:?Set MS3_DB_PASSWORD}"
+    volumes:
+      - ms3-database:/var/lib/mysql
+      - ./order-service/db/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h localhost --silent"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+
+  order-service:
+    build:
+      context: ./order-service
+    image: agrilink-order-service:latest
+    ports:
+      - "8087:8087"
+    environment:
+      SPRING_PROFILES_ACTIVE: integration,integration-ms2,rabbitmq
+      SPRING_CLOUD_CONFIG_ENABLED: "true"
+      SPRING_CONFIG_IMPORT: "configserver:http://config-server:8888"
+      MS3_INTEGRATION_PORT: "8087"
+      SPRING_DATASOURCE_URL: "jdbc:mysql://ms3-database:3306/agrilink_orders?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC"
+      SPRING_DATASOURCE_USERNAME: "${MS3_DB_USERNAME:-ms3app}"
+      SPRING_DATASOURCE_PASSWORD: "${MS3_DB_PASSWORD:?Set MS3_DB_PASSWORD}"
+      EUREKA_URL: http://eureka:8761/eureka
+      SPRING_RABBITMQ_HOST: rabbitmq
+      SPRING_RABBITMQ_PORT: "5672"
+      SPRING_RABBITMQ_USERNAME: guest
+      SPRING_RABBITMQ_PASSWORD: "${MS3_RABBITMQ_PASSWORD:?Set MS3_RABBITMQ_PASSWORD}"
+    depends_on:
+      ms3-database:
+        condition: service_healthy
+      eureka:
+        condition: service_started
+      user-management-service:
+        condition: service_started
+      rabbitmq:
+        condition: service_healthy
+      config-server:
+        condition: service_started
+
   # MS4 - Delivery Management (Livraisons)
   ms4-database:
     image: mysql:8.4
@@ -55,19 +163,21 @@ services:
     extra_hosts:
       - "host.docker.internal:host-gateway"
     environment:
-      CONFIG_SERVER_URL: "${CONFIG_SERVER_URL:-http://host.docker.internal:8888}"
+      CONFIG_SERVER_URL: "http://config-server:8888"
+      SPRING_CONFIG_IMPORT: "configserver:http://config-server:8888"
+      SPRING_CLOUD_CONFIG_ENABLED: "true"
+      SPRING_CLOUD_CONFIG_URI: "http://config-server:8888"
       SERVER_PORT: "8084"
-      DB_HOST: ms4-database
-      DB_PORT: "3306"
-      DB_NAME: "${MS4_DB_NAME:-delivery_db}"
-      DB_USERNAME: "${MS4_DB_USERNAME:-ms4app}"
-      DB_PASSWORD: "${MS4_DB_PASSWORD:-ms4_password_local}"
-      EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://eureka:8761/eureka
-      RABBITMQ_HOST: rabbitmq
-      RABBITMQ_PORT: "5672"
-      RABBITMQ_USERNAME: "${MS4_RABBITMQ_USERNAME:-guest}"
-      RABBITMQ_PASSWORD: "${MS4_RABBITMQ_PASSWORD:-guest}"
-      DELIVERY_RABBITMQ_BUSINESS_ENABLED: "${DELIVERY_RABBITMQ_BUSINESS_ENABLED:-false}"
+      SPRING_DATASOURCE_URL: "jdbc:mysql://ms4-database:3306/${MS4_DB_NAME:-delivery_db}?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC"
+      SPRING_DATASOURCE_USERNAME: "${MS4_DB_USERNAME:-ms4app}"
+      SPRING_DATASOURCE_PASSWORD: "${MS4_DB_PASSWORD:-ms4_password_local}"
+      SPRING_JPA_HIBERNATE_DDL_AUTO: update
+      SPRING_APPLICATION_JSON: '{"eureka":{"client":{"serviceUrl":{"defaultZone":"http://eureka:8761/eureka"}}}}'
+      SPRING_RABBITMQ_HOST: rabbitmq
+      SPRING_RABBITMQ_PORT: "5672"
+      SPRING_RABBITMQ_USERNAME: "${MS4_RABBITMQ_USERNAME:-guest}"
+      SPRING_RABBITMQ_PASSWORD: "${MS4_RABBITMQ_PASSWORD:-guest}"
+      DELIVERY_RABBITMQ_BUSINESS_ENABLED: "${DELIVERY_RABBITMQ_BUSINESS_ENABLED:-true}"
       KEYCLOAK_ISSUER_URI: http://localhost:8081/realms/agrilink
       SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI: http://keycloak:8080/realms/agrilink/protocol/openid-connect/certs
     depends_on:
@@ -79,6 +189,8 @@ services:
         condition: service_healthy
       keycloak:
         condition: service_healthy
+      config-server:
+        condition: service_started
 
   # MS5 - Gestion cooperative
   ms5-database:
@@ -105,16 +217,24 @@ services:
       - "8085:8085"
     environment:
       SERVER_PORT: "8085"
+      SPRING_APPLICATION_JSON: '{"eureka":{"client":{"serviceUrl":{"defaultZone":"http://eureka:8761/eureka"}}}}'
       SPRING_DATASOURCE_URL: "jdbc:mysql://ms5-database:3306/cooperative_db?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC"
       SPRING_DATASOURCE_USERNAME: "${MS5_DB_USERNAME:-ms5app}"
       SPRING_DATASOURCE_PASSWORD: "${MS5_DB_PASSWORD:-ms5_password_local}"
+      SPRING_JPA_HIBERNATE_DDL_AUTO: update
       EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://eureka:8761/eureka
       KEYCLOAK_ISSUER_URI: http://localhost:8081/realms/agrilink
       KEYCLOAK_JWK_SET_URI: http://keycloak:8080/realms/agrilink/protocol/openid-connect/certs
+      SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWKSETURI: http://keycloak:8080/realms/agrilink/protocol/openid-connect/certs
+      SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUERURI: http://localhost:8081/realms/agrilink
       SPRING_RABBITMQ_HOST: rabbitmq
       SPRING_RABBITMQ_PORT: "5672"
       SPRING_RABBITMQ_USERNAME: guest
       SPRING_RABBITMQ_PASSWORD: guest
+      SPRING_CONFIG_IMPORT: "configserver:http://config-server:8888"
+      SPRING_CLOUD_CONFIG_ENABLED: "true"
+      CONFIG_SERVER_URL: "http://config-server:8888"
+      SPRING_CLOUD_CONFIG_URI: "http://config-server:8888"
     depends_on:
       ms5-database:
         condition: service_healthy
@@ -126,79 +246,10 @@ services:
         condition: service_healthy
       keycloak:
         condition: service_healthy
-
-  # MS2 - Agricultural Management: Gestion agricole
-  agricultural-management-service:
-    build:
-      context: ./agricultural-management-service
-    image: agrilink-agricultural-management-service:latest
-    ports:
-      - "8082:8082"
-    environment:
-      SERVER_PORT: "8082"
-      EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://eureka:8761/eureka
-      SPRING_DATASOURCE_URL: "jdbc:h2:file:/data/agrilinkdb;DB_CLOSE_ON_EXIT=FALSE"
-      SPRING_H2_CONSOLE_SETTINGS_WEB_ALLOW_OTHERS: "true"
-      RABBITMQ_HOST: rabbitmq
-      RABBITMQ_PORT: "5672"
-      RABBITMQ_USERNAME: guest
-      RABBITMQ_PASSWORD: guest
-    volumes:
-      - ms2-database:/data
-    depends_on:
-      eureka:
+      config-server:
         condition: service_started
-      rabbitmq:
-        condition: service_healthy
 
-  # MS3 - Order Management. Fresh schema is initialized only on an empty volume.
-  ms3-database:
-    image: mysql:8.4
-    environment:
-      MYSQL_ROOT_PASSWORD: "${MS3_DB_ROOT_PASSWORD:?Set MS3_DB_ROOT_PASSWORD}"
-      MYSQL_DATABASE: agrilink_orders
-      MYSQL_USER: "${MS3_DB_USERNAME:-ms3app}"
-      MYSQL_PASSWORD: "${MS3_DB_PASSWORD:?Set MS3_DB_PASSWORD}"
-    volumes:
-      - ms3-database:/var/lib/mysql
-      - ./order-service/db/init:/docker-entrypoint-initdb.d:ro
-    healthcheck:
-      test: ["CMD-SHELL", "mysqladmin ping -h localhost --silent"]
-      interval: 10s
-      timeout: 5s
-      retries: 10
-      start_period: 30s
-
-  order-service:
-    build:
-      context: ./order-service
-    image: agrilink-order-service:latest
-    ports:
-      - "8087:8087"
-    environment:
-      SPRING_PROFILES_ACTIVE: integration,integration-ms2,rabbitmq
-      # No Config Server in this stack. Avoid contacting container localhost.
-      SPRING_CLOUD_CONFIG_ENABLED: "false"
-      MS3_INTEGRATION_PORT: "8087"
-      SPRING_DATASOURCE_URL: "jdbc:mysql://ms3-database:3306/agrilink_orders?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC"
-      SPRING_DATASOURCE_USERNAME: "${MS3_DB_USERNAME:-ms3app}"
-      SPRING_DATASOURCE_PASSWORD: "${MS3_DB_PASSWORD:?Set MS3_DB_PASSWORD}"
-      EUREKA_URL: http://eureka:8761/eureka
-      RABBITMQ_HOST: rabbitmq
-      RABBITMQ_PORT: "5672"
-      RABBITMQ_USERNAME: guest
-      RABBITMQ_PASSWORD: "${MS3_RABBITMQ_PASSWORD:?Set MS3_RABBITMQ_PASSWORD}"
-    depends_on:
-      ms3-database:
-        condition: service_healthy
-      eureka:
-        condition: service_started
-      user-management-service:
-        condition: service_started
-      rabbitmq:
-        condition: service_healthy
-
-    # MS6 - Quality and Certification
+  # MS6 - Quality and Certification
   quality-certification-service:
     build:
       context: ./quality-certification-service
@@ -207,22 +258,32 @@ services:
       - "8086:8086"
     environment:
       SERVER_PORT: "8086"
+      SPRING_APPLICATION_JSON: '{"eureka":{"client":{"serviceUrl":{"defaultZone":"http://eureka:8761/eureka"}}},"spring":{"security":{"oauth2":{"resourceserver":{"jwt":{"jwk-set-uri":"http://keycloak:8080/realms/agrilink/protocol/openid-connect/certs","issuer-uri":"http://localhost:8081/realms/agrilink"}}}}},"spring.config.import":"optional:configserver:http://config-server:8888"}'
+      SPRING_CLOUD_CONFIG_ENABLED: "true"
       EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://eureka:8761/eureka
       KEYCLOAK_ISSUER_URI: http://localhost:8081/realms/agrilink
-      KEYCLOAK_JWK_SET_URI: http://keycloak:8080/realms/agrilink/protocol/openid-connect/certs
+      SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWKSETURI: http://keycloak:8080/realms/agrilink/protocol/openid-connect/certs
+      SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUERURI: http://localhost:8081/realms/agrilink
       SPRING_RABBITMQ_HOST: rabbitmq
       SPRING_RABBITMQ_PORT: "5672"
       SPRING_RABBITMQ_USERNAME: guest
       SPRING_RABBITMQ_PASSWORD: guest
-      SPRING_DATASOURCE_URL: "jdbc:h2:file:/data/QualityCertification;AUTO_SERVER=TRUE"
-      SPRING_DATASOURCE_USERNAME: chaima
+      SPRING_DATASOURCE_URL: "jdbc:h2:file:/data/qualitycert;DB_CLOSE_DELAY=-1"
+      SPRING_DATASOURCE_USERNAME: sa
       SPRING_DATASOURCE_PASSWORD: ""
+      SPRING_JPA_HIBERNATE_DDL_AUTO: update
+      SPRING_JPA_HIBERNATE_DIALECT: org.hibernate.dialect.H2Dialect
       APP_FILE_UPLOAD_DIR: /uploads/rapports
-      APP_CERTIFICATION_UPLOAD_DIR: /uploads/certifications
+      APP_CERTIFICATION_STORAGE_UPLOAD_DIR: /uploads/certifications
+      SPRING_CONFIG_IMPORT: "configserver:http://config-server:8888"
     volumes:
       - ms6-database:/data
       - ms6-uploads:/uploads/rapports
       - ms6-certification-documents:/uploads/certifications
+    depends_on:
+      config-server:
+        condition: service_started
+
   # Eureka: Service Discovery et registre des microservices
   eureka:
     build:
@@ -255,8 +316,8 @@ services:
   rabbitmq:
     image: rabbitmq:4-management
     ports:
-      - "5672:5672"
-      - "15672:15672"
+      - "15672:15672"  # Management UI
+      # "5672:5672"     # AMQP port (not exposed to host)
     environment:
       RABBITMQ_DEFAULT_USER: guest
       RABBITMQ_DEFAULT_PASS: guest
@@ -296,6 +357,63 @@ services:
       retries: 15
       start_period: 60s
 
+  # MS7 - Customer Relations Service (NestJS)
+  mongodb:
+    image: mongo:7
+    container_name: agrilink-mongodb
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongodb-data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--eval", "db.adminCommand('ping')"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+
+  customer-relations-service:
+    build:
+      context: ./customer-relations-service
+    image: agrilink-customer-relations-service:latest
+    ports:
+      - "3007:3007"
+    environment:
+      PORT: "3007"
+      SERVICE_HOST: customer-relations-service
+      SERVICE_NAME: customer-relations-service
+      SERVICE_IP: customer-relations-service
+      EUREKA_ENABLED: "true"
+      EUREKA_HOST: eureka
+      EUREKA_PORT: "8761"
+      CONFIG_SERVER_URL: http://config-server:8888
+      MONGODB_URI: mongodb://mongodb:27017/agrilink_customer_db
+      RABBITMQ_ENABLED: "true"
+      RABBITMQ_URL: amqp://guest:guest@rabbitmq:5672
+      MS1_SERVICE_NAME: USER-MANAGEMENT-SERVICE
+      MS3_SERVICE_NAME: ORDER-SERVICE
+    depends_on:
+      eureka:
+        condition: service_started
+      rabbitmq:
+        condition: service_healthy
+      mongodb:
+        condition: service_healthy
+
+  # Frontend Angular
+  frontend:
+    build:
+      context: ../Frontend/agrilink-frontend
+      dockerfile: Dockerfile
+    image: agrilink-frontend:latest
+    ports:
+      - "4200:80"
+    depends_on:
+      api-gateway:
+        condition: service_started
+      keycloak:
+        condition: service_healthy
+
 volumes:
   ms3-database:
   ms4-database:
@@ -306,3 +424,4 @@ volumes:
   ms6-certification-documents:
   rabbitmq_data:
   keycloak-data:
+  mongodb-data:

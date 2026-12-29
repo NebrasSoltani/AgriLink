@@ -342,15 +342,21 @@
       <form class="lookup-bar" (ngSubmit)="lookupByRecolteId()">
         <div class="search-box">
           <i class="fa fa-seedling"></i>
-          <input
-            type="text"
+          <select
             name="lookupRecolteId"
-            placeholder="Collez la référence complète d'une récolte..."
             [ngModel]="lookupRecolteId()"
             (ngModelChange)="lookupRecolteId.set($event)"
-          />
+            style="border:none;background:transparent;width:100%;font-size:14px;outline:none;"
+          >
+            <option value="">-- Sélectionnez une récolte --</option>
+            @for (item of suivis(); track item.idSuivi) {
+              <option [value]="item.recolteId">
+                {{ productName(item) }} — {{ producerFullName(item) }} ({{ item.totalQuantity | number }} kg · {{ item.harvestDate | date:'dd/MM/yyyy' }})
+              </option>
+            }
+          </select>
         </div>
-        <button type="submit" class="btn-q-primary" [disabled]="lookupLoading()">
+        <button type="submit" class="btn-q-primary" [disabled]="lookupLoading() || !lookupRecolteId()">
           <i class="fa fa-search"></i>
           <span>{{ lookupLoading() ? 'Recherche...' : 'Vérifier' }}</span>
         </button>

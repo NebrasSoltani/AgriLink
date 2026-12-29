@@ -59,6 +59,21 @@ export class QualityControls implements OnInit {
   historyError = signal('');
   historyQueried = signal(false);
 
+  availableHistoryHarvests = computed(() => {
+    const seen = new Map<string, { recolteId: string; count: number; lastType: TypeControle }>();
+    for (const control of this.controls()) {
+      const id = control.recolteId;
+      if (!id) continue;
+      const existing = seen.get(id);
+      if (existing) {
+        existing.count += 1;
+      } else {
+        seen.set(id, { recolteId: id, count: 1, lastType: control.typeControle });
+      }
+    }
+    return [...seen.values()];
+  });
+
   readonly typesControle: TypeControle[] = [
     'RECEPTION',
     'STOCKAGE',

@@ -6,6 +6,7 @@ import com.agrilink.order.client.StockItem;
 import com.agrilink.order.dto.OrderItemRequest;
 import com.agrilink.order.dto.OrderRequest;
 import com.agrilink.order.dto.OrderResponse;
+import com.agrilink.order.dto.PendingDeliveryOrderResponse;
 import com.agrilink.order.entity.Order;
 import com.agrilink.order.entity.OrderItem;
 import com.agrilink.order.entity.OrderStatus;
@@ -120,6 +121,30 @@ public class OrderServiceImpl implements OrderService {
     public List<OrderResponse> getCustomerOrders(Long customerId) {
         requireId(customerId, "Customer ID");
         return mapper.toResponses(orders.findByClientIdOrderByDateCommandeDescIdDesc(customerId));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<PendingDeliveryOrderResponse> getOrdersPendingDelivery() {
+        List<OrderStatus> awaitingStatuses = List.of(
+                OrderStatus.CONFIRMED,
+                OrderStatus.IN_PREPARATION,
+                OrderStatus.SHIPPED
+        );
+        return orders.findByStatutInAndDeliveryIdIsNullOrderByDateCommandeDescIdDesc(awaitingStatuses).stream()
+                .filter(order -> order.getExternalOrderId() != null)
+                .map(order -> new PendingDeliveryOrderResponse(
+                        order.getId(),
+                        order.getExternalOrderId(),
+                        order.getClientId(),
+                        order.getExternalCustomerId(),
+                        order.getDeliveryAddress(),
+                        order.getDateCommande(),
+                        order.getMontantTotal(),
+                        order.getStatut(),
+                        order.getDeliveryId()
+                ))
+                .toList();
     }
 
     @Override

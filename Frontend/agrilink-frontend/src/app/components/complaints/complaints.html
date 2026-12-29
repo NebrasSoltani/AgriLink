@@ -1,6 +1,6 @@
 <main class="container">
   <nav><a routerLink="/">Accueil</a> / <a routerLink="/commandes">Mes commandes</a> / Relation Client</nav>
-  <h1>{{ reviewsTab() ? 'Avis agriculteurs' : (isStaff() ? 'Gestion des réclamations (MS7)' : 'Mes réclamations') }}</h1>
+  <h1>{{ reviewsTab() ? 'Avis agriculteurs' : (isStaff() ? 'Gestion des réclamations' : 'Mes réclamations') }}</h1>
 
   <div class="tabs" role="group" aria-label="Relation client">
     @if (auth.isAuthenticated() && (isClient() || isStaff())) {
@@ -8,7 +8,9 @@
         {{ isStaff() ? 'Réclamations clients' : 'Mes réclamations' }}
       </button>
     }
-    <button [attr.aria-pressed]="reviewsTab()" (click)="reviewsTab.set(true)">Avis agriculteurs</button>
+    @if (auth.isAuthenticated() && isFarmer()) {
+      <button [attr.aria-pressed]="reviewsTab()" (click)="reviewsTab.set(true)">Avis agriculteurs</button>
+    }
   </div>
 
   @if (!reviewsTab() && !auth.isAuthenticated()) {
@@ -18,57 +20,22 @@
     </section>
   } @else if (!reviewsTab() && !isClient() && !isStaff()) {
     <section>
-      <p>Votre rôle (<strong>{{ auth.currentRole() }}</strong>) ne donne pas accès aux réclamations. Vous pouvez consulter les avis agriculteurs.</p>
+      <p>Votre rôle (<strong>{{ auth.currentRole() }}</strong>) ne donne pas accès aux réclamations ni aux avis agriculteurs.</p>
     </section>
-  } @else if (reviewsTab()) {
-    <div class="layout" [class.single-col]="!isClient()">
-      @if (isClient()) {
-        <section>
-          <h2>Donner mon avis</h2>
-          @if (orderError()) {
-            <p role="alert">{{ orderError() }}</p><button (click)="loadOrders()">Réessayer</button>
-          } @else if (!orders()) {
-            <p role="status">Chargement des commandes…</p>
-          } @else if (!orders()?.length) {
-            <p>Vous n’avez pas encore de commande.</p>
-          } @else {
-            <form (ngSubmit)="publish()">
-              <label for="review-order">Commande (MS3)</label>
-              <select id="review-order" name="order" [(ngModel)]="reviewOrder" required>
-                <option value="">Choisir une commande</option>
-                @for (order of orders(); track order.id) {
-                  <option [value]="order.id">Commande n° {{ order.id }} · {{ order.dateCommande | date:'dd/MM/yyyy' }}</option>
-                }
-              </select>
-              <label for="farmer">Identifiant de l’agriculteur (UUID Keycloak)</label>
-              <input id="farmer" name="farmer" [(ngModel)]="farmerId" placeholder="UUID de l'agriculteur" required>
-              <label for="rating">Note</label>
-              <select id="rating" name="rating" [(ngModel)]="rating">
-                @for (n of ratings; track n) { <option [ngValue]="n">{{ n }} / 5</option> }
-              </select>
-              <label for="comment">Commentaire (facultatif)</label>
-              <textarea id="comment" name="comment" rows="4" maxlength="1000" [(ngModel)]="comment"></textarea>
-              @if (reviewError()) { <p role="alert">{{ reviewError() }}</p> }
-              <button class="btn-primary" [disabled]="busy()">Publier mon avis</button>
-            </form>
-          }
-        </section>
-      }
-
+  } @else if (reviewsTab() && isFarmer()) {
+    <div class="layout single-col">
       <section>
-        <h2>Consulter les avis</h2>
-        <form (ngSubmit)="lookup()">
-          <label for="lookup">Identifiant de l’agriculteur (UUID Keycloak)</label>
-          <input id="lookup" name="lookup" [(ngModel)]="searchId" placeholder="UUID de l'agriculteur" required>
-          <button class="btn-primary" [disabled]="busy()">Rechercher</button>
-        </form>
+        <div class="section-top">
+          <h2>Mes avis reçus</h2>
+          <button type="button" class="btn-secondary" [disabled]="busy()" (click)="lookup(auth.session()?.keycloakId ?? '')">Actualiser</button>
+        </div>
         @if (feedback()) { <p class="result" role="status">{{ feedback() }}</p> }
         @if (lookupError()) { <p role="alert">{{ lookupError() }}</p> }
         @if (busy()) { <p role="status">Chargement…</p> }
 
         @if (enrichedReview(); as rev) {
           <div class="ms1-card">
-            <strong>Détails MS1 (includeUsers=true)</strong>
+            <strong>Détails de l’avis</strong>
             @if (rev.client) {
               <small>Client : {{ rev.client.firstName }} {{ rev.client.lastName }} ({{ rev.client.address }})</small>
             }
@@ -79,36 +46,43 @@
         }
 
         @if (results(); as data) {
-          <h3 class="result">{{ data.average.moyenne }} / 5 · {{ data.average.nombreAvis }} avis</h3>
-          @for (review of data.reviews; track review._id) {
-            <article>
-              <strong>{{ review.note }} / 5</strong>
-              <small>Commande n° {{ review.commandeId }} · {{ review.dateCreation | date:'dd/MM/yyyy HH:mm' }}</small>
-              <p>{{ review.commentaire }}</p>
-              <div class="actions">
-                <button type="button" (click)="loadReviewDetails(review)">Profils MS1</button>
-                @if (review.clientId === auth.session()?.keycloakId) {
-                  @if (editingId === review._id) {
-                    <form (ngSubmit)="save(review)">
-                      <label for="edit-rating">Note</label>
-                      <select id="edit-rating" name="rating" [(ngModel)]="editRating">
-                        @for (n of ratings; track n) { <option [ngValue]="n">{{ n }} / 5</option> }
-                      </select>
-                      <label for="edit-comment">Commentaire (facultatif)</label>
-                      <textarea id="edit-comment" name="comment" rows="3" maxlength="1000" [(ngModel)]="editComment"></textarea>
-                      <div class="actions">
-                        <button [disabled]="busy()">Enregistrer</button>
-                        <button type="button" [disabled]="busy()" (click)="editingId = ''">Annuler</button>
-                      </div>
-                    </form>
-                  } @else {
-                    <button type="button" [disabled]="busy()" (click)="edit(review)">Modifier</button>
-                    <button type="button" class="remove" [disabled]="busy()" (click)="remove(review)">Supprimer</button>
-                  }
+          <div class="reviews-summary">
+            <div class="reviews-score">
+              <span class="reviews-score__value">{{ data.average.moyenne | number:'1.1-1' }}</span>
+              <span class="reviews-score__max">/ 5</span>
+            </div>
+            <div class="reviews-summary__meta">
+              <div class="reviews-stars" [attr.aria-label]="data.average.moyenne + ' sur 5'">
+                @for (n of ratings; track n) {
+                  <span class="star" [class.filled]="n <= data.average.moyenne">★</span>
                 }
               </div>
-            </article>
-          } @empty { <p>Aucun avis pour cet agriculteur.</p> }
+              <small>{{ data.average.nombreAvis }} avis reçu{{ data.average.nombreAvis > 1 ? 's' : '' }}</small>
+            </div>
+          </div>
+
+          <div class="reviews-grid">
+            @for (review of data.reviews; track review._id) {
+              <article class="review-card">
+                <div class="review-card__header">
+                  <div class="review-badge">
+                    <span class="star filled">★</span>
+                    <strong>{{ review.note }} / 5</strong>
+                  </div>
+                  <small>Commande n° {{ review.commandeId }} · {{ review.dateCreation | date:'dd/MM/yyyy HH:mm' }}</small>
+                </div>
+                <p class="review-card__comment">{{ review.commentaire || 'Aucun commentaire laissé par le client.' }}</p>
+                <div class="actions review-card__actions">
+                  <button type="button" class="btn-secondary" (click)="loadReviewDetails(review)">Voir les profils</button>
+                </div>
+              </article>
+            } @empty {
+              <div class="empty-state">
+                <strong>Aucun avis pour le moment</strong>
+                <p>Les notes et commentaires de vos clients apparaîtront ici dès leur publication.</p>
+              </div>
+            }
+          </div>
         }
       </section>
     </div>
@@ -125,7 +99,7 @@
             <p>Vous n’avez pas encore de commande.</p>
           } @else {
             <form (ngSubmit)="create()">
-              <label for="order">Commande (MS3)</label>
+              <label for="order">Commande</label>
               <select id="order" name="commandeId" [(ngModel)]="commandeId" required>
                 <option value="">Choisir une commande</option>
                 @for (order of orders(); track order.id) {
@@ -133,11 +107,11 @@
                 }
               </select>
               <label for="subject">Sujet</label>
-              <input id="subject" name="sujet" [(ngModel)]="sujet" required minlength="3" maxlength="150">
+              <input id="subject" name="sujet" [(ngModel)]="sujet" placeholder="Ex : Produit reçu endommagé" required minlength="3" maxlength="150">
               <label for="description">Description</label>
-              <textarea id="description" name="description" [(ngModel)]="description" rows="5" required minlength="10" maxlength="4000"></textarea>
+              <textarea id="description" name="description" [(ngModel)]="description" rows="5" placeholder="Décrivez le problème rencontré…" required minlength="10" maxlength="4000"></textarea>
               @if (formError()) { <p role="alert">{{ formError() }}</p> }
-              <button class="btn-primary" [disabled]="creating() || sending() || !complaints()">
+              <button class="btn-primary btn-submit" [disabled]="creating() || sending() || !complaints()">
                 {{ creating() ? 'Envoi…' : 'Envoyer la réclamation' }}
               </button>
             </form>
@@ -180,12 +154,17 @@
                 <strong>{{ item.sujet }}</strong>
                 <small>Commande n° {{ item.commandeId }} · {{ item.dateCreation | date:'dd/MM/yyyy HH:mm' }}</small>
               </button>
-            } @empty { <p>Aucune réclamation pour le moment.</p> }
+            } @empty {
+              <div class="empty-state">
+                <strong>Aucune réclamation pour le moment</strong>
+                <p>Vos réclamations et leur suivi apparaîtront ici.</p>
+              </div>
+            }
           }
         </section>
 
         @if (selected(); as current) {
-          <section aria-live="polite">
+          <section class="detail-card" aria-live="polite">
             <div class="section-top">
               <h2>{{ current.sujet }}</h2>
               <span class="badge" [attr.data-status]="current.statut">{{ labels[current.statut] }}</span>
@@ -193,12 +172,12 @@
 
             @if (current.client; as c) {
               <div class="ms1-card">
-                <strong>Client (MS1) : {{ c.firstName }} {{ c.lastName }}</strong>
+                <strong>Client : {{ c.firstName }} {{ c.lastName }}</strong>
                 <small>Tél : {{ c.phone }} · {{ c.address }}</small>
               </div>
             }
 
-            <p>{{ current.description }}</p>
+            <p class="detail-description">{{ current.description }}</p>
 
             @if (availableTransitions().length > 0) {
               <div class="actions">
@@ -209,7 +188,7 @@
                     [disabled]="updatingStatus()"
                     (click)="changeStatus(current, nextStatus)"
                   >
-                    {{ nextStatus === 'CLOSED' ? 'Clôturer (CLOSED)' : 'Passer à : ' + labels[nextStatus] }}
+                    {{ nextStatus === 'CLOSED' ? 'Clôturer' : 'Passer à : ' + labels[nextStatus] }}
                   </button>
                 }
               </div>
@@ -222,22 +201,58 @@
               @if (!messages()) { <button (click)="select(current)">Réessayer</button> }
             }
             @if (messages(); as thread) {
-              @for (message of thread; track message._id) {
-                <article>
-                  <small>{{ messageAuthorLabel(message, current) }} · {{ message.dateEnvoi | date:'dd/MM/yyyy HH:mm' }}</small>
-                  <p>{{ message.contenu }}</p>
-                </article>
-              } @empty { <p>Aucun message pour le moment.</p> }
+              <div class="message-list">
+                @for (message of thread; track message._id) {
+                  <article class="message-bubble" [class.mine]="message.auteurId === auth.session()?.keycloakId">
+                    <small class="message-meta">{{ messageAuthorLabel(message, current) }} · {{ message.dateEnvoi | date:'dd/MM/yyyy HH:mm' }}</small>
+                    <p>{{ message.contenu }}</p>
+                  </article>
+                } @empty {
+                  <p class="muted">Aucun message pour le moment.</p>
+                }
+              </div>
               @if (current.statut !== 'CLOSED') {
-                <form (ngSubmit)="send(current)">
+                <form class="reply-form" (ngSubmit)="send(current)">
                   <label for="message">Votre message</label>
-                  <textarea id="message" name="contenu" [(ngModel)]="contenu" required rows="3" maxlength="2000" [disabled]="sending()"></textarea>
-                  <button class="btn-primary" [disabled]="sending() || creating()">{{ sending() ? 'Envoi…' : 'Envoyer le message' }}</button>
+                  <textarea id="message" name="contenu" [(ngModel)]="contenu" placeholder="Écrivez votre réponse…" required rows="3" maxlength="2000" [disabled]="sending()"></textarea>
+                  <button class="btn-primary btn-submit" [disabled]="sending() || creating()">{{ sending() ? 'Envoi…' : 'Envoyer le message' }}</button>
                 </form>
-              } @else { <p>Cette réclamation est clôturée.</p> }
+              } @else {
+                <div class="closed-banner">Cette réclamation est clôturée.</div>
+              }
             } @else if (!threadError()) { <p role="status">Chargement des messages…</p> }
           </section>
         }
+      </div>
+    </div>
+  }
+  @if (pendingClose(); as target) {
+    <div class="modal-backdrop" (click)="cancelClose()">
+      <div
+        class="modal-card"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="close-modal-title"
+        aria-describedby="close-modal-desc"
+        (click)="$event.stopPropagation()"
+      >
+        <div class="modal-icon" aria-hidden="true">!</div>
+        <h2 id="close-modal-title">Clôturer la réclamation ?</h2>
+        <p id="close-modal-desc">
+          Cette action est définitive. Plus aucun message ne pourra être envoyé pour cette réclamation.
+        </p>
+        <div class="modal-meta">
+          <strong>{{ target.sujet }}</strong>
+          <small>Commande n° {{ target.commandeId }}</small>
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn-secondary" (click)="cancelClose()" [disabled]="updatingStatus()">
+            Annuler
+          </button>
+          <button type="button" class="btn-danger" (click)="confirmClose()" [disabled]="updatingStatus()">
+            Clôturer définitivement
+          </button>
+        </div>
       </div>
     </div>
   }

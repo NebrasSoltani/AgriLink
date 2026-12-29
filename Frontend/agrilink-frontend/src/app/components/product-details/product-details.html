@@ -113,15 +113,19 @@
           </div>
 
           <!-- RATING -->
-          <div class="prod-rating-row">
+          <div class="prod-rating-row" (click)="setTab('reviews')" style="cursor:pointer;">
             <div class="stars">
-              <i class="fa fa-star"></i>
-              <i class="fa fa-star"></i>
-              <i class="fa fa-star"></i>
-              <i class="fa fa-star"></i>
-              <i class="fa fa-star"></i>
+              @for (s of starsArray(); track s) {
+                <i class="fa fa-star" [style.color]="s <= (ms7Average()?.moyenne ?? 0) ? '#f5a623' : '#dce3de'"></i>
+              }
             </div>
-            <span class="rating-text">{{ prod.rating.toFixed(2) }} ({{ prod.reviewsCount }} avis clients)</span>
+            <span class="rating-text">
+              @if (ms7ReviewsLoading()) {
+                Chargement des avis...
+              } @else {
+                {{ (ms7Average()?.moyenne ?? 0).toFixed(2) }} ({{ ms7Average()?.nombreAvis ?? 0 }} avis clients)
+              }
+            </span>
           </div>
 
           <!-- SELECTED FARMER & PRICE -->
@@ -385,7 +389,7 @@
           [class.active]="activeTab() === 'reviews'"
           (click)="setTab('reviews')"
         >
-          Avis Clients ({{ ms7Average()?.nombreAvis ?? prod.reviewsCount }})
+          Avis Clients ({{ ms7Average()?.nombreAvis ?? 0 }})
         </button>
       </div>
 

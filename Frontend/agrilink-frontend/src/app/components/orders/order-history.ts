@@ -5,6 +5,8 @@ import { OrderApiService } from '../../services/order-api.service';
 import { OrderReviewModal } from './order-review-modal/order-review-modal';
 import { ORDER_STATUS_LABELS, lineName, orderDate, orderMoney } from './order-view';
 
+const REVIEW_SUBMITTED_PREFIX = 'agrilink.ms7.review-submitted.';
+
 @Component({
   selector: 'app-order-history',
   standalone: true,
@@ -18,6 +20,7 @@ export class OrderHistory {
   productName(id: number): string { return lineName(this.productNames(), id); }
   readonly orders = signal<OrderResponse[]>([]);
   readonly reviewOrder = signal<OrderResponse | null>(null);
+  readonly reviewedOrderIds = signal<Set<number>>(new Set());
   readonly loading = signal(true);
   readonly error = signal('');
   readonly filter = signal<OrderStatus | 'ALL'>('ALL');
@@ -51,10 +54,26 @@ export class OrderHistory {
     if (value === 'ALL' || value in ORDER_STATUS_LABELS) this.filter.set(value as OrderStatus | 'ALL');
   }
 
+  hasSubmittedReview(orderId: number): boolean {
+    if (this.reviewedOrderIds().has(orderId)) return true;
+    return typeof localStorage !== 'undefined' && !!localStorage.getItem(`${REVIEW_SUBMITTED_PREFIX}${orderId}`);
+  }
+
   openReviewModal(order: OrderResponse): void {
-    if (order.statut === 'DELIVERED') {
+    if (order.statut === 'DELIVERED' && !this.hasSubmittedReview(order.id)) {
       this.reviewOrder.set(order);
     }
+  }
+
+  onReviewSubmitted(orderId: number): void {
+    if (typeof localStorage !== 'undefined') {
+      localStorage.setItem(`${REVIEW_SUBMITTED_PREFIX}${orderId}`, '1');
+    }
+    this.reviewedOrderIds.update(current => {
+      const next = new Set(current);
+      next.add(orderId);
+      return next;
+    });
   }
 
   closeReviewModal(): void {

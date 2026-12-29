@@ -1,5 +1,6 @@
 package com.agrilink.order.identity;
 
+import com.agrilink.order.exception.ForbiddenException;
 import com.agrilink.order.exception.InvalidOrderException;
 import com.agrilink.order.exception.UnauthorizedException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -20,6 +21,17 @@ public class DevHeaderCustomerIdentityResolver implements CustomerIdentityResolv
             return id;
         } catch (NumberFormatException exception) {
             throw new InvalidOrderException("X-Customer-Id must be a positive numeric ID");
+        }
+    }
+
+    @Override
+    public void requireAdmin(HttpServletRequest request) {
+        String role = request.getHeader("X-User-Role");
+        if (role == null || role.isBlank()) {
+            throw new UnauthorizedException("X-User-Role is required in development mode");
+        }
+        if (!"ADMIN".equalsIgnoreCase(role.trim())) {
+            throw new ForbiddenException("ADMIN role is required");
         }
     }
 }

@@ -10,6 +10,10 @@ import {
 import { catchError, forkJoin, of } from 'rxjs';
 import { AuthService } from '../../../services/auth.service';
 import { DeliveryApiService } from '../../../services/delivery-api.service';
+import { OrderApiService } from '../../../services/order-api.service';
+import { UserApiService } from '../../../services/user-api.service';
+import { UserResponse } from '../../../models/user.model';
+import { OrderStatus, PendingDeliveryOrderResponse } from '../../../models/order.model';
 import {
   CreateDeliveryRequest,
   DeliveryResponse,
@@ -95,6 +99,12 @@ export class AdminDeliveryManagement implements OnInit {
   private readonly fb = inject(FormBuilder);
   private readonly authService = inject(AuthService);
   private readonly deliveryApi = inject(DeliveryApiService);
+  private readonly orderApi = inject(OrderApiService);
+  private readonly userApi = inject(UserApiService);
+
+  // Listes déroulantes utilisateurs MS1 (clients et transporteurs)
+  readonly clients = signal<UserResponse[]>([]);
+  readonly transporters = signal<UserResponse[]>([]);
 
   // Contrôle d'accès réservé au rôle ADMIN
   readonly isAdmin = computed<boolean>(() => this.authService.hasAnyRole(['ADMIN']));
@@ -155,6 +165,70 @@ export class AdminDeliveryManagement implements OnInit {
   readonly createSuccess = signal<string | null>(null);
   readonly createdDeliveryId = signal<string | null>(null);
   readonly copiedDeliveryId = signal<boolean>(false);
+
+  // Commandes MS3 non livrées et en attente de livraison
+  readonly pendingOrders = signal<PendingDeliveryOrderResponse[]>([]);
+  readonly pendingOrdersLoading = signal<boolean>(false);
+  readonly pendingOrdersError = signal<string | null>(null);
+  readonly selectedOrderId = signal<string>('');
+
+  readonly availableOrders = computed<PendingDeliveryOrderResponse[]>(() => {
+    const deliveriesByOrderId = new Map<string, DeliveryResponse>();
+    for (const d of this.deliveries()) {
+      deliveriesByOrderId.set(d.orderId.toLowerCase(), d);
+    }
+
+    const fromMs3 = this.pendingOrders().filter((order) => {
+      if (
+        !order.externalOrderId ||
+        order.statut === 'DELIVERED' ||
+        order.statut === 'CANCELLED' ||
+        order.statut === 'PENDING'
+      ) {
+        return false;
+      }
+      const existing = deliveriesByOrderId.get(order.externalOrderId.toLowerCase());
+      return !existing || (existing.status === 'PENDING' && existing.transporterId === null);
+    });
+
+    const seenOrderIds = new Set(fromMs3.map((o) => o.externalOrderId.toLowerCase()));
+    const fromUnassignedDeliveries: PendingDeliveryOrderResponse[] = [];
+    for (const d of this.deliveries()) {
+      if (d.status !== 'PENDING' || d.transporterId !== null) {
+        continue;
+      }
+      const key = d.orderId.toLowerCase();
+      if (seenOrderIds.has(key)) {
+        continue;
+      }
+      seenOrderIds.add(key);
+      fromUnassignedDeliveries.push({
+        id: 0,
+        externalOrderId: d.orderId,
+        clientId: 0,
+        externalCustomerId: d.clientId,
+        deliveryAddress: d.deliveryAddress,
+        dateCommande: d.createdAt,
+        montantTotal: 0,
+        statut: 'CONFIRMED',
+        deliveryId: d.id,
+      });
+    }
+
+    return [...fromMs3, ...fromUnassignedDeliveries];
+  });
+
+  readonly selectedPendingOrder = computed<PendingDeliveryOrderResponse | null>(() => {
+    const id = this.selectedOrderId().trim().toLowerCase();
+    if (!id) {
+      return null;
+    }
+    return (
+      this.availableOrders().find(
+        (order) => order.externalOrderId.toLowerCase() === id
+      ) ?? null
+    );
+  });
 
   // Recherche d'une livraison (par UUID livraison ou UUID commande)
   readonly searchMode = signal<AdminSearchMode>('delivery');
@@ -246,6 +320,205 @@ export class AdminDeliveryManagement implements OnInit {
   ngOnInit(): void {
     if (this.isAdmin()) {
       this.loadAllDeliveries();
+      this.loadPendingOrders();
+      this.loadUsersForDropdowns();
+    }
+  }
+
+  private loadUsersForDropdowns(): void {
+    this.userApi
+      .searchUsers('', 'CLIENT', 0, 100)
+      .pipe(catchError(() => of(null)))
+      .subscribe((page) => {
+        this.clients.set(page?.content ?? []);
+        const selected = this.selectedPendingOrder();
+        if (selected && !this.createForm.controls.clientId.value) {
+          this.resolveClientForOrder(selected);
+        }
+      });
+
+    this.userApi
+      .searchUsers('', 'TRANSPORTEUR', 0, 100)
+      .pipe(catchError(() => of(null)))
+      .subscribe((page) => {
+        this.transporters.set(page?.content ?? []);
+      });
+  }
+
+  formatUserOptionLabel(user: UserResponse): string {
+    const fullName = [user.firstName, user.lastName].filter((p) => !!p?.trim()).join(' ');
+    const display = fullName || user.phone || `Utilisateur #${user.id}`;
+    const shortId = user.keycloakId ? `${user.keycloakId.slice(0, 8)}…` : '';
+    return shortId ? `${display} (${shortId})` : display;
+  }
+
+  hasClientOption(keycloakId: string): boolean {
+    if (!keycloakId) return true;
+    return this.clients().some((c) => c.keycloakId === keycloakId);
+  }
+
+  loadPendingOrders(): void {
+    if (!this.isAdmin()) {
+      return;
+    }
+
+    this.pendingOrdersLoading.set(true);
+    this.pendingOrdersError.set(null);
+
+    this.orderApi.getPendingDeliveryOrders().subscribe({
+      next: (items) => {
+        this.pendingOrders.set(Array.isArray(items) ? items : []);
+        this.pendingOrdersLoading.set(false);
+        const currentOrderId = this.selectedOrderId();
+        if (currentOrderId && !this.availableOrders().some((o) => o.externalOrderId === currentOrderId)) {
+          this.selectedOrderId.set('');
+          this.createForm.controls.orderId.setValue('');
+        }
+      },
+      error: (err) => {
+        this.pendingOrders.set([]);
+        this.pendingOrdersLoading.set(false);
+        this.pendingOrdersError.set(
+          err instanceof Error
+            ? err.message
+            : 'Impossible de charger les commandes en attente de livraison.'
+        );
+      },
+    });
+  }
+
+  onPendingOrderSelected(event: Event): void {
+    const select = event.target as HTMLSelectElement;
+    const orderUuid = select.value.trim();
+    this.selectedOrderId.set(orderUuid);
+    this.createForm.controls.orderId.setValue(orderUuid);
+    this.createForm.controls.orderId.markAsTouched();
+
+    if (!orderUuid) {
+      this.createForm.patchValue({
+        clientId: '',
+        deliveryAddress: '',
+      });
+      return;
+    }
+
+    const order = this.availableOrders().find(
+      (item) => item.externalOrderId.toLowerCase() === orderUuid.toLowerCase()
+    );
+    if (!order) {
+      return;
+    }
+
+    this.resolveClientForOrder(order);
+    if (order.deliveryAddress && order.deliveryAddress.trim()) {
+      this.createForm.controls.deliveryAddress.setValue(
+        order.deliveryAddress.trim().slice(0, 255)
+      );
+    } else {
+      this.createForm.controls.deliveryAddress.setValue('');
+    }
+
+    const existingDelivery = this.deliveries().find(
+      (d) => d.orderId.toLowerCase() === orderUuid.toLowerCase()
+    );
+    if (existingDelivery?.expectedDeliveryDate) {
+      this.createForm.controls.expectedDeliveryDate.setValue(
+        toDatetimeLocalInput(existingDelivery.expectedDeliveryDate)
+      );
+    }
+  }
+
+  private resolveClientForOrder(order: PendingDeliveryOrderResponse): void {
+    const extCustomerId = order.externalCustomerId?.trim() ?? '';
+    if (extCustomerId && isValidUuid(extCustomerId)) {
+      const matchedByUuid = this.clients().find(
+        (c) => c.keycloakId?.toLowerCase() === extCustomerId.toLowerCase()
+      );
+      if (matchedByUuid) {
+        this.setSelectedClientId(matchedByUuid.keycloakId);
+        return;
+      }
+
+      this.setSelectedClientId(extCustomerId);
+      this.userApi
+        .getUserSummaryByKeycloakId(extCustomerId)
+        .pipe(catchError(() => of(null)))
+        .subscribe((user) => {
+          if (!user || !isValidUuid(user.keycloakId)) {
+            return;
+          }
+          this.upsertClientOption(user);
+          if (this.selectedOrderId().toLowerCase() === order.externalOrderId.toLowerCase()) {
+            this.setSelectedClientId(user.keycloakId);
+          }
+        });
+      return;
+    }
+
+    if (order.clientId != null) {
+      const matchedById = this.clients().find((c) => c.id === order.clientId);
+      if (matchedById && isValidUuid(matchedById.keycloakId)) {
+        this.setSelectedClientId(matchedById.keycloakId);
+        return;
+      }
+
+      this.setSelectedClientId('');
+      this.userApi
+        .getUserById(order.clientId)
+        .pipe(catchError(() => of(null)))
+        .subscribe((user) => {
+          if (!user || !isValidUuid(user.keycloakId)) {
+            return;
+          }
+          this.upsertClientOption(user);
+          if (this.selectedOrderId().toLowerCase() === order.externalOrderId.toLowerCase()) {
+            this.setSelectedClientId(user.keycloakId);
+          }
+        });
+      return;
+    }
+
+    this.setSelectedClientId('');
+  }
+
+  private setSelectedClientId(clientUuid: string): void {
+    this.createForm.controls.clientId.setValue(clientUuid);
+    this.createForm.controls.clientId.markAsTouched();
+    this.createForm.controls.clientId.updateValueAndValidity();
+  }
+
+  private upsertClientOption(user: UserResponse): void {
+    this.clients.update((list) => {
+      if (list.some((c) => c.id === user.id || c.keycloakId === user.keycloakId)) {
+        return list;
+      }
+      return [user, ...list];
+    });
+  }
+
+  formatOrderOptionLabel(order: PendingDeliveryOrderResponse): string {
+    const shortUuid = `${order.externalOrderId.slice(0, 8)}...`;
+    if (order.id > 0) {
+      const amount = Number(order.montantTotal).toFixed(3);
+      return `#${order.id} — ${shortUuid} — ${this.getOrderStatusLabel(order.statut)} — ${amount} TND`;
+    }
+    return `Commande ${shortUuid} — ${this.getOrderStatusLabel(order.statut)} (sans livreur)`;
+  }
+
+  getOrderStatusLabel(status: OrderStatus): string {
+    switch (status) {
+      case 'PENDING':
+        return 'En attente';
+      case 'CONFIRMED':
+        return 'Confirmée';
+      case 'IN_PREPARATION':
+        return 'En préparation';
+      case 'SHIPPED':
+        return 'Expédiée';
+      case 'DELIVERED':
+        return 'Livrée';
+      case 'CANCELLED':
+        return 'Annulée';
     }
   }
 
@@ -331,14 +604,16 @@ export class AdminDeliveryManagement implements OnInit {
       return;
     }
 
-    const request: CreateDeliveryRequest = {
-      orderId: trimmedOrderId,
-      clientId: trimmedClientId,
-      deliveryAddress: trimmedAddress,
-      expectedDeliveryDate: toBackendLocalDateTime(
-        this.createForm.controls.expectedDeliveryDate.value
-      ),
-    };
+    const existingUnassigned = this.deliveries().find(
+      (d) =>
+        d.orderId.toLowerCase() === trimmedOrderId.toLowerCase() &&
+        d.status === 'PENDING' &&
+        d.transporterId === null
+    );
+
+    const expectedDate = toBackendLocalDateTime(
+      this.createForm.controls.expectedDeliveryDate.value
+    );
 
     this.creating.set(true);
     this.createError.set(null);
@@ -346,10 +621,22 @@ export class AdminDeliveryManagement implements OnInit {
     this.copiedDeliveryId.set(false);
     this.resetActionFeedback();
 
-    this.deliveryApi.createDelivery(request).subscribe({
-      next: (created) => {
-        this.createdDeliveryId.set(created.id);
-        this.setSelectedDelivery(created);
+    const save$ = existingUnassigned
+      ? this.deliveryApi.updateDeliveryInfo(existingUnassigned.id, {
+          deliveryAddress: trimmedAddress,
+          expectedDeliveryDate: expectedDate,
+        })
+      : this.deliveryApi.createDelivery({
+          orderId: trimmedOrderId,
+          clientId: trimmedClientId,
+          deliveryAddress: trimmedAddress,
+          expectedDeliveryDate: expectedDate,
+        });
+
+    save$.subscribe({
+      next: (saved) => {
+        this.createdDeliveryId.set(saved.id);
+        this.setSelectedDelivery(saved);
         this.hasSearched.set(true);
         this.searchError.set(null);
         this.assignForm.reset({ transporterId: '' });
@@ -359,11 +646,15 @@ export class AdminDeliveryManagement implements OnInit {
           deliveryAddress: '',
           expectedDeliveryDate: '',
         });
+        this.selectedOrderId.set('');
         this.loadAllDeliveries();
-        this.refreshDeliveryAndTracking(created.id, () => {
+        this.loadPendingOrders();
+        this.refreshDeliveryAndTracking(saved.id, () => {
           this.creating.set(false);
           this.createSuccess.set(
-            `Livraison créée avec succès (UUID : ${created.id}).`
+            existingUnassigned
+              ? `Livraison mise à jour (UUID : ${saved.id}). Vous pouvez maintenant affecter un transporteur.`
+              : `Livraison créée avec succès (UUID : ${saved.id}).`
           );
         });
       },

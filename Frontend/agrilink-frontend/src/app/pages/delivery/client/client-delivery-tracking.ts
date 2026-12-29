@@ -10,12 +10,12 @@ import {
 } from '../../../models/delivery.model';
 import {
   formatDeliveryDateTime,
+  getDeliveryStatusLabel,
   isValidUuid,
 } from '../../../components/delivery/delivery-labels';
 import { DeliveryStatusBadge } from '../../../components/delivery/delivery-status-badge/delivery-status-badge';
 import { DeliveryDetails } from '../../../components/delivery/delivery-details/delivery-details';
 import { DeliveryTrackingTimeline } from '../../../components/delivery/delivery-tracking-timeline/delivery-tracking-timeline';
-import { DeliverySearchForm } from '../../../components/delivery/delivery-search-form/delivery-search-form';
 import { DeliveryFeedback } from '../../../components/delivery/delivery-feedback/delivery-feedback';
 
 const NEUTRAL_ACCESS_MESSAGE =
@@ -29,7 +29,6 @@ const NEUTRAL_ACCESS_MESSAGE =
     DeliveryStatusBadge,
     DeliveryDetails,
     DeliveryTrackingTimeline,
-    DeliverySearchForm,
     DeliveryFeedback,
   ],
   templateUrl: './client-delivery-tracking.html',
@@ -89,6 +88,23 @@ export class ClientDeliveryTracking implements OnInit {
   });
 
   readonly formatDate = formatDeliveryDateTime;
+  readonly statusLabel = getDeliveryStatusLabel;
+
+  formatOrderDropdownLabel(item: DeliveryResponse): string {
+    const shortOrder = `${item.orderId.slice(0, 8)}…${item.orderId.slice(-4)}`;
+    return `${shortOrder} — ${this.statusLabel(item.status)} — ${item.deliveryAddress}`;
+  }
+
+  onOrderSelectChange(event: Event): void {
+    const select = event.target as HTMLSelectElement;
+    const orderId = select.value.trim();
+    this.initialOrderId.set(orderId);
+    if (!orderId) {
+      this.clearSearch();
+      return;
+    }
+    this.onSearch(orderId);
+  }
 
   ngOnInit(): void {
     const uuid = this.clientUuid();
@@ -146,6 +162,7 @@ export class ClientDeliveryTracking implements OnInit {
       return;
     }
     this.hasSearched.set(true);
+    this.initialOrderId.set(item.orderId);
     this.lastSearchedOrderId.set(item.orderId);
     this.searchError.set(null);
     this.confirmError.set(null);

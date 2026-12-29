@@ -10,6 +10,8 @@ import { UserRole } from '../../models/user.model';
 interface NavLinkItem {
   label: string;
   href: string;
+  fragment?: string;
+  visitorOrClient?: boolean;
   isFarmer?: boolean;
   isCoop?: boolean;
   isAdmin?: boolean;
@@ -42,15 +44,31 @@ export class Navbar {
 
   navLinks: NavLinkItem[] = [
     { label: 'Accueil', href: '/' },
-    { label: 'Marketplace', href: '/marketplace' },
+    // Liens des sections de la page d'accueil pour les visiteurs et les clients
+    { label: 'Nos atouts', href: '/', fragment: 'atouts', visitorOrClient: true },
+    { label: 'À propos', href: '/', fragment: 'a-propos', visitorOrClient: true },
+    { label: 'Fonctionnalités', href: '/', fragment: 'services', visitorOrClient: true },
+    { label: 'Contact', href: '/', fragment: 'contact', visitorOrClient: true },
+    // Liens par rôle
     { label: 'Espace Agriculteur', href: '/espace-agriculteur', isFarmer: true, isCoop: false },
-    { label: 'Espace Coopérative', href: '/espace-cooperative', isFarmer: false, isCoop: true },
-    { label: 'Offres Producteurs', href: '/product/orange-maltaise-succulente', isFarmer: false, isCoop: false },
+    {
+      label: 'Espace Coopérative',
+      href: '/espace-cooperative',
+      isFarmer: false,
+      isCoop: true,
+      roles: ['CLIENT', 'AGRICULTEUR', 'RESPONSABLE_COOPERATIVE', 'ADMIN'],
+    },
     { label: 'Mes livraisons', href: '/espace-transporteur', roles: ['TRANSPORTEUR'] },
     { label: 'Suivi de livraison', href: '/suivi-livraison', roles: ['CLIENT'] },
     { label: 'Admin', href: '/admin/users', isFarmer: false, isCoop: false, isAdmin: true },
     { label: 'Gestion des livraisons', href: '/admin/deliveries', roles: ['ADMIN'] },
-    { label: 'Qualité & Certifications', href: '/espace-qualite', isFarmer: false, isCoop: false },
+    {
+      label: 'Qualité & Certifications',
+      href: '/espace-qualite',
+      isFarmer: false,
+      isCoop: false,
+      roles: ['RESPONSABLE_QUALITE'],
+    },
   ];
 
   constructor() {
@@ -77,6 +95,23 @@ export class Navbar {
 
   toggleMobile() {
     this.mobileMenuOpen.update(v => !v);
+  }
+
+  onNavLinkClick(link: NavLinkItem, event: Event) {
+    if (!link.fragment) return;
+    event.preventDefault();
+    this.mobileMenuOpen.set(false);
+    const scrollToSection = () => {
+      const el = document.getElementById(link.fragment!);
+      if (el) {
+        el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    };
+    if (this.isHomePage()) {
+      scrollToSection();
+    } else {
+      this.router.navigate(['/']).then(() => setTimeout(scrollToSection, 120));
+    }
   }
 
   toggleUserMenu() {

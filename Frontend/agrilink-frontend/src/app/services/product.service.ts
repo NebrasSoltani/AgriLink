@@ -3,6 +3,7 @@ import { Observable, catchError, forkJoin, map, of, switchMap, tap, throwError }
 import { Product, FarmerOffer, Harvest, FarmerProfile } from '../models/product.model';
 import { AgriculturalApiService } from './agricultural-api.service';
 import { AuthService } from './auth.service';
+import { CustomerRelationsApiService } from './customer-relations-api.service';
 import { UserApiService } from './user-api.service';
 import {
   Ms2StatutRecolte,
@@ -29,6 +30,7 @@ const DEFAULT_FARMER_AVATAR =
 export class ProductService {
   private readonly ms2Api = inject(AgriculturalApiService);
   private readonly authService = inject(AuthService);
+  private readonly customerRelationsApi = inject(CustomerRelationsApiService);
   private readonly userApi = inject(UserApiService);
   private readonly requestedFarmerIds = new Set<string>();
 
@@ -464,6 +466,8 @@ export class ProductService {
       return;
     }
 
+    this.refreshFarmerRating(targetId);
+
     forkJoin({
       offers: this.ms2Api.getOffersByFarmer(targetId).pipe(catchError(() => of([] as OffreReponseDTO[]))),
       harvests: this.ms2Api.getHarvestsByFarmer(targetId).pipe(catchError(() => of([] as RecolteReponseDTO[]))),
@@ -505,6 +509,38 @@ export class ProductService {
         this.harvests.set(mappedHarvests);
       },
     });
+  }
+
+  refreshFarmerRating(farmerId?: string): void {
+    const targetId = farmerId || this.getActiveFarmerUuid();
+    const session = this.authService.session();
+    if (
+      !targetId ||
+      this.authService.currentRole() !== 'AGRICULTEUR' ||
+      session?.keycloakId !== targetId
+    ) {
+      return;
+    }
+
+    this.customerRelationsApi
+      .getFarmerAverage(targetId)
+      .pipe(catchError(() => of(null)))
+      .subscribe((avg) => {
+        if (!avg) {
+          return;
+        }
+        this.farmers.update((list) =>
+          list.map((f) =>
+            f.id === targetId
+              ? {
+                  ...f,
+                  rating: avg.nombreAvis > 0 ? avg.moyenne : 0,
+                  reviewsCount: avg.nombreAvis,
+                }
+              : f
+          )
+        );
+      });
   }
 
   fetchProductByIdFromBackend(id: string): Observable<Product> {
@@ -690,7 +726,7 @@ export class ProductService {
         location: 'Tunisie',
         region: 'Tunisie',
         phone: '',
-        rating: 5.0,
+        rating: 0,
         reviewsCount: 0,
         bio: 'Producteur connecté via AgriLink.',
         memberSince: '2026',

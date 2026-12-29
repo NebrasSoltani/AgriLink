@@ -9,7 +9,9 @@ import { TransporterDashboard } from './transporter/transporter-dashboard';
 import { DeliveryTrackingTimeline } from '../../components/delivery/delivery-tracking-timeline/delivery-tracking-timeline';
 import { AuthService } from '../../services/auth.service';
 import { DeliveryApiService } from '../../services/delivery-api.service';
+import { OrderApiService } from '../../services/order-api.service';
 import { DeliveryResponse, TrackingEventResponse } from '../../models/delivery.model';
+import { PendingDeliveryOrderResponse } from '../../models/order.model';
 import { AuthSession, UserRole } from '../../models/user.model';
 
 const ADMIN_ID = '00000000-0000-4000-8000-000000000001';
@@ -88,6 +90,33 @@ describe('MS4 Frontend Pages & Timeline', () => {
     api.getAllDeliveries.mockReturnValue(of([pending, inTransit]));
     api.countActiveDeliveriesByTransporter.mockReturnValue(of(1));
 
+    const orderApi = {
+      getPendingDeliveryOrders: vi.fn().mockReturnValue(of<PendingDeliveryOrderResponse[]>([
+        {
+          id: 1,
+          externalOrderId: ORDER_ID,
+          clientId: 12,
+          externalCustomerId: CLIENT_ID,
+          deliveryAddress: '15 Avenue Habib Bourguiba, Tunis',
+          dateCommande: '2026-12-27T11:48:00',
+          montantTotal: 14,
+          statut: 'CONFIRMED',
+          deliveryId: null,
+        },
+        {
+          id: 2,
+          externalOrderId: '33333333-3333-3333-3333-333333333333',
+          clientId: 15,
+          externalCustomerId: OTHER_CLIENT_ID,
+          deliveryAddress: 'Ariana Centre',
+          dateCommande: '2026-12-27T11:50:00',
+          montantTotal: 28.5,
+          statut: 'CONFIRMED',
+          deliveryId: null,
+        },
+      ])),
+    };
+
     const auth = {
       session: signal(makeSession('ADMIN', ADMIN_ID)),
       hasAnyRole: vi.fn((roles: UserRole[]) => roles.includes('ADMIN')),
@@ -98,6 +127,7 @@ describe('MS4 Frontend Pages & Timeline', () => {
       providers: [
         { provide: AuthService, useValue: auth },
         { provide: DeliveryApiService, useValue: api },
+        { provide: OrderApiService, useValue: orderApi },
       ],
     });
 
@@ -106,6 +136,14 @@ describe('MS4 Frontend Pages & Timeline', () => {
     fixture.detectChanges();
 
     expect(api.getAllDeliveries).toHaveBeenCalledTimes(1);
+    expect(orderApi.getPendingDeliveryOrders).toHaveBeenCalledTimes(1);
+    // Order #1 already has a delivery in MS4, so only order #2 remains selectable
+    expect(component.availableOrders().map((o) => o.id)).toEqual([2]);
+    component.onPendingOrderSelected({
+      target: { value: '33333333-3333-3333-3333-333333333333' },
+    } as unknown as Event);
+    expect(component.createForm.controls.clientId.value).toBe(OTHER_CLIENT_ID);
+    expect(component.createForm.controls.deliveryAddress.value).toBe('Ariana Centre');
     expect(component.statusCounts()['ALL']).toBe(2);
     expect(component.statusCounts()['PENDING']).toBe(1);
     expect(component.statusCounts()['IN_TRANSIT']).toBe(1);
@@ -158,6 +196,7 @@ describe('MS4 Frontend Pages & Timeline', () => {
       providers: [
         { provide: AuthService, useValue: auth },
         { provide: DeliveryApiService, useValue: api },
+        { provide: OrderApiService, useValue: { getPendingDeliveryOrders: vi.fn().mockReturnValue(of([])) } },
       ],
     });
 

@@ -61,7 +61,7 @@
               <div class="order-total"><small>Total officiel</small><strong>{{ money(order.montantTotal) }} TND</strong></div></div>
             <a class="details-link" [routerLink]="['/commandes', order.id]">Voir les détails
               <i class="fa fa-arrow-right" aria-hidden="true"></i></a>
-            @if (order.statut === 'DELIVERED') {
+            @if (order.statut === 'DELIVERED' && !hasSubmittedReview(order.id)) {
               <button type="button" class="details-link" (click)="openReviewModal(order)">
                 <i class="fa fa-star" aria-hidden="true"></i> Donner mon avis
               </button>
@@ -77,5 +77,6 @@
   <app-order-review-modal
     [order]="targetOrder"
     (closed)="closeReviewModal()"
+    (submitted)="onReviewSubmitted(targetOrder.id)"
   />
 }

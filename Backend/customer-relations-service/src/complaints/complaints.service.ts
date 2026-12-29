@@ -22,7 +22,7 @@ const STAFF_ROLES: UserRole[] = [
   UserRole.AGRICULTEUR,
 ];
 
-const CLOSE_ROLES: UserRole[] = [UserRole.ADMIN];
+const CLOSE_ROLES: UserRole[] = [UserRole.ADMIN, UserRole.AGRICULTEUR];
 
 export interface ComplaintWithClient extends Record<string, unknown> {
   client: Ms1UserSummaryDto | null;
@@ -36,7 +36,7 @@ export class ComplaintsService {
       ComplaintStatus.RESOLVED,
       ComplaintStatus.OPEN,
     ],
-    [ComplaintStatus.RESOLVED]: [ComplaintStatus.IN_PROGRESS],
+    [ComplaintStatus.RESOLVED]: [],
     [ComplaintStatus.CLOSED]: [],
   };
 
@@ -101,7 +101,7 @@ export class ComplaintsService {
     this.ensureRole(
       utilisateur,
       STAFF_ROLES,
-      'Seuls le service client, un administrateur ou un agriculteur peuvent consulter toutes les réclamations',
+      'Seuls un administrateur ou un agriculteur peuvent consulter toutes les réclamations',
     );
 
     return this.complaintModel.find().sort({ dateCreation: -1 }).exec();
@@ -175,7 +175,7 @@ export class ComplaintsService {
     this.ensureRole(
       utilisateur,
       STAFF_ROLES,
-      'Seuls le service client, un administrateur ou un agriculteur peuvent modifier le statut',
+      'Seuls un administrateur ou un agriculteur peuvent modifier le statut',
     );
 
     const complaint = await this.findOrFail(id);
@@ -200,7 +200,7 @@ export class ComplaintsService {
     this.ensureRole(
       utilisateur,
       CLOSE_ROLES,
-      'Seul un administrateur ou le service client peut clôturer une réclamation',
+      'Seul un administrateur ou l’agriculteur concerné peut clôturer une réclamation',
     );
 
     const complaint = await this.findOrFail(id);

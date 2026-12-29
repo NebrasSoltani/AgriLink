@@ -26,7 +26,7 @@ public class ApiGatewayApplication {
     public RouteLocator gatewayRoutes(RouteLocatorBuilder builder) {
         return builder.routes()
                 .route("agricultural-management-service", r -> r.path("/api/ms2/**")
-                        .uri("http://localhost:8082"))
+                        .uri("lb://agricultural-management-service"))
                 .route("Customer-relations-service", r -> r.path("/api/ms7/**")
                         .uri("lb://customer-relations-service"))
                 .route("user-management-service", r -> r.path("/api/ms1/**")
@@ -36,11 +36,11 @@ public class ApiGatewayApplication {
                 //microservice6
                 .route("quality-certification-service", r -> r
                         .path("/api/qualite-agricole/**")
-                        .uri("http://localhost:8086"))
+                        .uri("lb://quality-certification-service"))
                 .route("cooperative-management-service", r -> r.path("/api/ms5/**")
                         .uri("lb://cooperative-management-service"))
                 .route("delivery-service", r -> r.path("/api/ms4/**")
-                        .uri("http://localhost:8084"))
+                        .uri("lb://delivery-service"))
                 .build();
     }
 
