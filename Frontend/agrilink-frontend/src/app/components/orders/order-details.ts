@@ -7,6 +7,7 @@ import { OrderReviewModal } from './order-review-modal/order-review-modal';
 import { DELIVERY_STAGES, ORDER_STATUS_LABELS, lineName, canCancelOrder, canConfirmOrder, orderDate, orderMoney, orderStageIndex } from './order-view';
 
 const REVIEW_PROMPT_PREFIX = 'agrilink.ms7.review-prompted.';
+const REVIEW_SUBMITTED_PREFIX = 'agrilink.ms7.review-submitted.';
 
 @Component({
   selector: 'app-order-details',
@@ -26,6 +27,7 @@ export class OrderDetails {
   readonly error = signal('');
   readonly actionError = signal('');
   readonly showReviewModal = signal(false);
+  readonly reviewSubmitted = signal(false);
   readonly stages = DELIVERY_STAGES;
   readonly labels = ORDER_STATUS_LABELS;
   readonly date = orderDate;
@@ -64,6 +66,10 @@ export class OrderDetails {
       next: order => {
         this.order.set(order);
         this.loading.set(false);
+        this.reviewSubmitted.set(
+          typeof localStorage !== 'undefined' &&
+          !!localStorage.getItem(`${REVIEW_SUBMITTED_PREFIX}${order.id}`)
+        );
         this.maybeOpenDeliveryReviewModal(order);
         this.api.productNames([order]).subscribe(names => {
           if (this.order()?.id === id) this.productNames.set(names);
@@ -100,7 +106,7 @@ export class OrderDetails {
   }
 
   openReviewModal(): void {
-    if (this.order()?.statut === 'DELIVERED') {
+    if (this.order()?.statut === 'DELIVERED' && !this.reviewSubmitted()) {
       this.showReviewModal.set(true);
     }
   }
@@ -117,11 +123,13 @@ export class OrderDetails {
     const id = this.order()?.id;
     if (id && typeof localStorage !== 'undefined') {
       localStorage.setItem(`${REVIEW_PROMPT_PREFIX}${id}`, '1');
+      localStorage.setItem(`${REVIEW_SUBMITTED_PREFIX}${id}`, '1');
     }
+    this.reviewSubmitted.set(true);
   }
 
   private maybeOpenDeliveryReviewModal(order: OrderResponse): void {
-    if (order.statut !== 'DELIVERED' || typeof localStorage === 'undefined') {
+    if (order.statut !== 'DELIVERED' || this.reviewSubmitted() || typeof localStorage === 'undefined') {
       return;
     }
     const key = `${REVIEW_PROMPT_PREFIX}${order.id}`;

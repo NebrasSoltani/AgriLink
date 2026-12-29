@@ -40,7 +40,9 @@ public class SecurityConfig {
                                 "/api/ms2/products/**",
                                 "/api/ms5/swagger-ui.html",
                                 "/api/ms5/swagger-ui/**",
-                                "/api/ms5/v3/api-docs/**"
+                                "/api/ms5/v3/api-docs/**",
+                                "/api/qualite-agricole/public/**",
+                                "/api/ms7/reviews/agriculteur/**"
                         ).permitAll()
                         .anyExchange().authenticated()
                 )

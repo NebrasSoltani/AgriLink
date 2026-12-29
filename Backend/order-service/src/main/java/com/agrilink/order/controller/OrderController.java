@@ -2,6 +2,7 @@ package com.agrilink.order.controller;
 
 import com.agrilink.order.dto.OrderRequest;
 import com.agrilink.order.dto.OrderResponse;
+import com.agrilink.order.dto.PendingDeliveryOrderResponse;
 import com.agrilink.order.exception.ResourceNotFoundException;
 import com.agrilink.order.identity.CustomerIdentityResolver;
 import com.agrilink.order.identity.CustomerIdentity;
@@ -64,6 +65,17 @@ public class OrderController {
                 new OrderRequest(request.lignes(), address));
         return ResponseEntity.created(ServletUriComponentsBuilder.fromCurrentRequest()
                 .path("/{id}").buildAndExpand(response.id()).toUri()).body(response);
+    }
+
+    @GetMapping("/admin/pending-delivery")
+    @Operation(summary = "Lister les commandes en attente de livraison (ADMIN)", description = "Renvoie les commandes non livrées et non annulées (CONFIRMED, IN_PREPARATION, SHIPPED) sans livraison associée (deliveryId null), avec leurs identifiants UUID externes pour MS4.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Liste des commandes en attente de livraison", content = @Content(array = @ArraySchema(schema = @Schema(implementation = PendingDeliveryOrderResponse.class)))),
+            @ApiResponse(responseCode = "403", description = "Rôle ADMIN requis", content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+    })
+    public List<PendingDeliveryOrderResponse> pendingDelivery(HttpServletRequest request) {
+        identity.requireAdmin(request);
+        return orders.getOrdersPendingDelivery();
     }
 
     @GetMapping("/{id}")

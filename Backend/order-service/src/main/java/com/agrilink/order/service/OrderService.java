@@ -2,6 +2,7 @@ package com.agrilink.order.service;
 
 import com.agrilink.order.dto.OrderRequest;
 import com.agrilink.order.dto.OrderResponse;
+import com.agrilink.order.dto.PendingDeliveryOrderResponse;
 import com.agrilink.order.entity.OrderStatus;
 
 import java.util.List;
@@ -14,6 +15,9 @@ public interface OrderService {
     OrderResponse createOrder(Long customerId, UUID externalCustomerId, OrderRequest request);
     OrderResponse getOrder(Long orderId, Long customerId);
     List<OrderResponse> getCustomerOrders(Long customerId);
+    default List<PendingDeliveryOrderResponse> getOrdersPendingDelivery() {
+        return List.of();
+    }
     default OrderResponse confirmOrder(Long orderId, Long customerId) {
         return confirmOrder(orderId, customerId, null);
     }

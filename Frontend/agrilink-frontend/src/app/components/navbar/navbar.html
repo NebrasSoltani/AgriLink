@@ -10,15 +10,18 @@
       <ul class="navbar__links" [class.open]="mobileMenuOpen()">
         @for (link of navLinks; track link.label) {
           @if (
+            (!link.visitorOrClient || !auth.isAuthenticated() || auth.hasAnyRole(['CLIENT'])) &&
             (!link.isAdmin || auth.currentRole() === 'ADMIN') &&
             (!link.isFarmer || auth.hasAnyRole(['AGRICULTEUR'])) &&
             (!link.roles || auth.hasAnyRole(link.roles))
           ) {
             <li>
               <a 
-                [routerLink]="link.href" 
+                [routerLink]="link.href"
+                [fragment]="link.fragment"
+                (click)="onNavLinkClick(link, $event)"
                 routerLinkActive="active" 
-                [routerLinkActiveOptions]="{ exact: link.href === '/' }"
+                [routerLinkActiveOptions]="{ exact: link.href === '/' && !link.fragment }"
                 [class.nav-farmer-link]="link.isFarmer"
                 [class.nav-coop-link]="link.isCoop"
               >
@@ -42,9 +45,6 @@
           <span class="btn-cta-arrow">
             <i class="fa fa-arrow-right"></i>
           </span>
-        </a>
-        <a routerLink="/marketplace" class="icon-btn search-btn" aria-label="Search" title="Rechercher">
-          <i class="fa fa-search"></i>
         </a>
         <a routerLink="/panier" class="icon-btn cart-btn" aria-label="Cart" title="Mon Panier">
           <i class="fa fa-shopping-basket"></i>
@@ -130,7 +130,7 @@
                 </div>
                 @if (auth.hasAnyRole(['CLIENT', 'AGRICULTEUR', 'ADMIN'])) {
                   <a routerLink="/reclamations" class="user-dropdown__item">
-                    <i class="fa fa-comments" aria-hidden="true"></i> Relation Client (MS7)
+                    <i class="fa fa-comments" aria-hidden="true"></i> Relation Client
                   </a>
                 }
                 <a [routerLink]="getProfileRoute()" class="user-dropdown__item">

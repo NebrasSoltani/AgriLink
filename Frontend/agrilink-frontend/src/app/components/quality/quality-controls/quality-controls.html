@@ -245,15 +245,21 @@
       <form class="history-search-bar" (ngSubmit)="loadHarvestHistory()">
         <div class="search-box">
           <i class="fa fa-seedling"></i>
-          <input
-            type="text"
+          <select
             name="historyRecolteId"
-            placeholder="Entrez l'UUID de la récolte (ou cliquez sur une récolte dans le tableau)..."
             [ngModel]="historyRecolteId()"
             (ngModelChange)="historyRecolteId.set($event)"
-          />
+            style="border:none;background:transparent;width:100%;font-size:14px;outline:none;"
+          >
+            <option value="">-- Sélectionnez une récolte --</option>
+            @for (item of availableHistoryHarvests(); track item.recolteId) {
+              <option [value]="item.recolteId">
+                {{ item.recolteId.slice(0, 8) }}…{{ item.recolteId.slice(-4) }} — {{ item.count }} contrôle(s) ({{ typeLabel(item.lastType) }})
+              </option>
+            }
+          </select>
         </div>
-        <button type="submit" class="btn-q-primary" [disabled]="historyLoading()">
+        <button type="submit" class="btn-q-primary" [disabled]="historyLoading() || !historyRecolteId()">
           <i class="fa fa-search"></i>
           <span>{{ historyLoading() ? 'Recherche...' : 'Consulter l’historique' }}</span>
         </button>

@@ -36,11 +36,11 @@ public class ApiGatewayApplication {
                 //microservice6
                 .route("quality-certification-service", r -> r
                         .path("/api/qualite-agricole/**")
-                        .uri("http://localhost:8086"))
+                        .uri("lb://quality-certification-service"))
                 .route("cooperative-management-service", r -> r.path("/api/ms5/**")
                         .uri("lb://cooperative-management-service"))
                 .route("delivery-service", r -> r.path("/api/ms4/**")
-                        .uri("http://localhost:8084"))
+                        .uri("lb://delivery-service"))
                 .build();
     }
 

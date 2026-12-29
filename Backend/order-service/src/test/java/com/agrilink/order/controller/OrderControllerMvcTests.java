@@ -4,6 +4,7 @@ import com.agrilink.order.client.MockProductClient;
 import com.agrilink.order.config.DevCorsConfig;
 import com.agrilink.order.dto.OrderItemResponse;
 import com.agrilink.order.dto.OrderResponse;
+import com.agrilink.order.dto.PendingDeliveryOrderResponse;
 import com.agrilink.order.entity.OrderStatus;
 import com.agrilink.order.exception.BusinessException;
 import com.agrilink.order.exception.GlobalExceptionHandler;
@@ -143,6 +144,31 @@ class OrderControllerMvcTests {
         mvc.perform(patch("/api/dev/orders/42/status").contentType(MediaType.APPLICATION_JSON)
                 .content("{\"statut\":\"DELIVERED\"}"))
                 .andExpect(status().isConflict());
+    }
+
+    @Test
+    void listsPendingDeliveryOrdersForAdminOnly() throws Exception {
+        mvc.perform(get("/api/orders/admin/pending-delivery"))
+                .andExpect(status().isUnauthorized());
+        mvc.perform(get("/api/orders/admin/pending-delivery").header("X-User-Role", "CLIENT"))
+                .andExpect(status().isForbidden());
+        PendingDeliveryOrderResponse pending = new PendingDeliveryOrderResponse(
+                1L,
+                java.util.UUID.fromString("a1ad0e72-74fc-44d5-80f5-6d402c7309ae"),
+                12L,
+                java.util.UUID.fromString("8ff376d2-8932-4ff4-abe6-d7e7a0fba52e"),
+                "soukra Ariana",
+                LocalDateTime.of(2026, 12, 27, 11, 48),
+                new BigDecimal("14.000"),
+                OrderStatus.CONFIRMED,
+                null
+        );
+        when(orders.getOrdersPendingDelivery()).thenReturn(List.of(pending));
+        mvc.perform(get("/api/orders/admin/pending-delivery").header("X-User-Role", "ADMIN"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].externalOrderId").value("a1ad0e72-74fc-44d5-80f5-6d402c7309ae"))
+                .andExpect(jsonPath("$[0].statut").value("CONFIRMED"))
+                .andExpect(jsonPath("$[0].deliveryAddress").value("soukra Ariana"));
     }
 
     @Test

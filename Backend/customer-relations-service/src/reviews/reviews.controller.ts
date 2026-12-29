@@ -53,7 +53,7 @@ export class ReviewsController {
   }
 
   @Get('agriculteur/:id/average')
-  @ApiOperation({ summary: "Consulter la moyenne des notes d'un agriculteur" })
+  @ApiOperation({ summary: "Consulter la moyenne des avis d'un agriculteur" })
   @ApiOkResponse({
     schema: {
       type: 'object',
@@ -76,7 +76,10 @@ export class ReviewsController {
   }
 
   @Get(':id')
-  @ApiOperation({ summary: 'Consulter un avis' })
+  @UseGuards(UtilisateurGuard, RolesGuard)
+  @Roles(UserRole.CLIENT, UserRole.AGRICULTEUR)
+  @ApiBearerAuth('bearer')
+  @ApiOperation({ summary: 'Consulter un avis (client auteur ou agriculteur concerné)' })
   @ApiQuery({
     name: 'includeUsers',
     required: false,
@@ -87,13 +90,18 @@ export class ReviewsController {
   @ApiOkResponse({ description: "Détail de l'avis" })
   obtenirAvisParId(
     @Param('id', ParseObjectIdPipe) id: string,
+    @CurrentUser() utilisateur: UtilisateurReferenceDto,
     @Query('includeUsers') includeUsers?: string,
     @Headers('authorization') authorization?: string,
   ) {
     if (includeUsers === 'true') {
-      return this.reviewsService.obtenirAvisAvecUtilisateurs(id, authorization);
+      return this.reviewsService.obtenirAvisAvecUtilisateurs(
+        id,
+        authorization,
+        utilisateur,
+      );
     }
-    return this.reviewsService.obtenirAvisParId(id);
+    return this.reviewsService.obtenirAvisParIdAutorise(id, utilisateur);
   }
 
   @Patch(':id')

@@ -6,6 +6,7 @@ import { CartService } from '../../services/cart.service';
 import { switchMap, of, catchError, forkJoin } from 'rxjs';
 import { FarmerAverage, Review } from '../../models/customer-relations.model';
 import { CustomerRelationsApiService } from '../../services/customer-relations-api.service';
+import { AuthService } from '../../services/auth.service';
 import { ProductService } from '../../services/product.service';
 import { getFarmerInitial, getFarmerSurname } from '../../services/farmer-display';
 import { SuiviRecolteService } from '../../services/suivi-recolte.service';
@@ -24,6 +25,7 @@ export class ProductDetails implements OnInit {
   private productService = inject(ProductService);
   private suiviService = inject(SuiviRecolteService);
   private relationsApi = inject(CustomerRelationsApiService);
+  private authService = inject(AuthService);
 
   private cart = inject(CartService);
   readonly getFarmerInitial = getFarmerInitial;
@@ -102,7 +104,13 @@ export class ProductDetails implements OnInit {
   }
 
   loadFarmerMs7Reviews(farmerId: string) {
-    if (!farmerId) return;
+    if (!farmerId) {
+      this.ms7Average.set(null);
+      this.ms7Reviews.set([]);
+      this.ms7ReviewsError.set('');
+      this.ms7ReviewsLoading.set(false);
+      return;
+    }
     this.ms7ReviewsLoading.set(true);
     this.ms7ReviewsError.set('');
     forkJoin({
