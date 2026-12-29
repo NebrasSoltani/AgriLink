@@ -34,6 +34,10 @@ export class EurekaService implements BeforeApplicationShutdown {
   private readonly client: EurekaClientLike;
   private readonly enabled: boolean;
   private started = false;
+  private stopped = false;
+  private listenersAttached = false;
+  private retryTimer: NodeJS.Timeout | null = null;
+  private retryAttempt = 0;
 
   constructor() {
     const port = Number(process.env.PORT || 3007);
@@ -74,22 +78,57 @@ export class EurekaService implements BeforeApplicationShutdown {
       return;
     }
 
-    this.client.on('registered', () => {
-      this.logger.log('NestJS enregistré dans Eureka !');
-    });
+    this.stopped = false;
 
-    this.client.on('error', (error: unknown) => {
-      const message = this.formatError(error);
-      this.logger.warn(`Erreur client Eureka : ${message}`);
-    });
+    if (!this.listenersAttached) {
+      this.listenersAttached = true;
+
+      this.client.on('registered', () => {
+        this.retryAttempt = 0;
+        this.logger.log('NestJS enregistré dans Eureka !');
+      });
+
+      this.client.on('error', (error: unknown) => {
+        const message = this.formatError(error);
+        this.logger.warn(`Erreur client Eureka : ${message}`);
+      });
+    }
+
+    this.startClient();
+  }
+
+  private startClient(): void {
+    if (this.stopped) {
+      return;
+    }
 
     this.started = true;
     this.client.start((error?: unknown) => {
       if (error) {
+        this.started = false;
         const message = this.formatError(error);
-        this.logger.warn(`Démarrage Eureka incomplet : ${message}`);
+        const delayMs = Math.min(5000 * 2 ** this.retryAttempt, 30000);
+        this.retryAttempt += 1;
+        this.logger.warn(
+          `Démarrage Eureka incomplet : ${message} — nouvelle tentative dans ${delayMs / 1000}s`,
+        );
+        this.scheduleRetry(delayMs);
       }
     });
+  }
+
+  private scheduleRetry(delayMs: number): void {
+    if (this.retryTimer) {
+      clearTimeout(this.retryTimer);
+      this.retryTimer = null;
+    }
+    if (this.stopped) {
+      return;
+    }
+    this.retryTimer = setTimeout(() => {
+      this.retryTimer = null;
+      this.startClient();
+    }, delayMs);
   }
 
   async getServiceBaseUrl(appName: string): Promise<string | null> {
@@ -120,6 +159,11 @@ export class EurekaService implements BeforeApplicationShutdown {
   }
 
   beforeApplicationShutdown(): void {
+    this.stopped = true;
+    if (this.retryTimer) {
+      clearTimeout(this.retryTimer);
+      this.retryTimer = null;
+    }
     if (!this.started) {
       return;
     }

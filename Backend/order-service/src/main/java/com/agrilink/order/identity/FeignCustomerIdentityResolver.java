@@ -2,6 +2,7 @@ package com.agrilink.order.identity;
 
 import com.agrilink.order.client.UserMS1ResponseDTO;
 import com.agrilink.order.client.UserManagementClient;
+import com.agrilink.order.exception.ForbiddenException;
 import com.agrilink.order.exception.IdentityServiceUnavailableException;
 import com.agrilink.order.exception.UnauthorizedException;
 import feign.FeignException;
@@ -31,10 +32,7 @@ public class FeignCustomerIdentityResolver implements CustomerIdentityResolver {
 
     @Override
     public CustomerIdentity currentCustomer(HttpServletRequest request) {
-        String authorization = request.getHeader(HttpHeaders.AUTHORIZATION);
-        if (authorization == null || !BEARER.matcher(authorization).matches()) {
-            throw new UnauthorizedException("A valid Bearer authorization header is required");
-        }
+        String authorization = extractBearerAuthorization(request);
 
         UserMS1ResponseDTO profile;
         try {
@@ -51,6 +49,30 @@ public class FeignCustomerIdentityResolver implements CustomerIdentityResolver {
             throw new UnauthorizedException("An active customer profile is required");
         }
         return new CustomerIdentity(profile.id(), profile.address(), parseKeycloakId(profile.keycloakId()));
+    }
+
+    @Override
+    public void requireAdmin(HttpServletRequest request) {
+        String authorization = extractBearerAuthorization(request);
+        try {
+            users.verifyAdminAccess(authorization, 0, 1);
+        } catch (FeignException exception) {
+            if (exception.status() == 401) {
+                throw new UnauthorizedException("MS1 rejected the administrator credentials");
+            }
+            if (exception.status() == 403) {
+                throw new ForbiddenException("ADMIN role is required");
+            }
+            throw new IdentityServiceUnavailableException("Administrator identity service is unavailable", exception);
+        }
+    }
+
+    private String extractBearerAuthorization(HttpServletRequest request) {
+        String authorization = request.getHeader(HttpHeaders.AUTHORIZATION);
+        if (authorization == null || !BEARER.matcher(authorization).matches()) {
+            throw new UnauthorizedException("A valid Bearer authorization header is required");
+        }
+        return authorization;
     }
 
     private UUID parseKeycloakId(String keycloakId) {

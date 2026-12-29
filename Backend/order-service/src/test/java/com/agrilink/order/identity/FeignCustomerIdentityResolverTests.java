@@ -3,6 +3,7 @@ package com.agrilink.order.identity;
 import com.agrilink.order.client.UserMS1ResponseDTO;
 import com.agrilink.order.client.UserManagementClient;
 import com.agrilink.order.controller.OrderController;
+import com.agrilink.order.exception.ForbiddenException;
 import com.agrilink.order.exception.IdentityServiceUnavailableException;
 import com.agrilink.order.exception.ResourceNotFoundException;
 import com.agrilink.order.exception.UnauthorizedException;
@@ -184,6 +185,23 @@ class FeignCustomerIdentityResolverTests {
 
         assertThrows(ResourceNotFoundException.class, () -> controller.history(99L, request));
         verifyNoInteractions(orders);
+    }
+
+    @Test
+    void requireAdminVerifiesRoleThroughMs1() {
+        request.addHeader("Authorization", TOKEN);
+        resolver.requireAdmin(request);
+        verify(users).verifyAdminAccess(TOKEN, 0, 1);
+
+        FeignException forbidden = mock(FeignException.class);
+        when(forbidden.status()).thenReturn(403);
+        doThrow(forbidden).when(users).verifyAdminAccess(TOKEN, 0, 1);
+        assertThrows(ForbiddenException.class, () -> resolver.requireAdmin(request));
+
+        FeignException unauthorized = mock(FeignException.class);
+        when(unauthorized.status()).thenReturn(401);
+        doThrow(unauthorized).when(users).verifyAdminAccess(TOKEN, 0, 1);
+        assertThrows(UnauthorizedException.class, () -> resolver.requireAdmin(request));
     }
 
     private UserMS1ResponseDTO profile(Long id, String role, String status) {

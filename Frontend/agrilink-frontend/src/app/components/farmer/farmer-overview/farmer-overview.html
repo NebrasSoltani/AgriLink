@@ -48,7 +48,7 @@
         <div class="kpi-body">
           <span class="kpi-label">Note &amp; Confiance Consommateurs</span>
           <h3 class="kpi-value">{{ farmer().rating.toFixed(1) }} <small>/ 5</small></h3>
-          <span class="kpi-hint">{{ farmer().reviewsCount }} avis certifiés</span>
+          <span class="kpi-hint">{{ farmer().reviewsCount }} {{ farmer().reviewsCount <= 1 ? 'avis certifié' : 'avis certifiés' }}</span>
         </div>
       </div>
     </div>

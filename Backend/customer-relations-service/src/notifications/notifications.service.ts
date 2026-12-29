@@ -121,7 +121,7 @@ export class NotificationsService implements OnModuleInit, OnModuleDestroy {
       .findOneAndUpdate(
         { _id: id, agriculteurId: utilisateur.id },
         { lu: true },
-        { new: true },
+        { returnDocument: 'after' },
       )
       .exec();
 

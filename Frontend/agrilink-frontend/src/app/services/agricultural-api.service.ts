@@ -5,6 +5,7 @@ import { MS2_API_CONFIG } from '../config/ms2-api.config';
 import {
   Ms2Categorie,
   Ms2StatutRecolte,
+  NotificationCertificationDTO,
   OffreCreationDTO,
   OffreReponseDTO,
   ProduitCreationDTO,
@@ -230,6 +231,27 @@ export class AgriculturalApiService {
     return this.http.patch<RecolteReponseDTO>(
       `${MS2_API_CONFIG.recoltesUrl}/${id}/status`,
       { statut }
+    );
+  }
+
+  // ==========================================
+  // NOTIFICATIONS CERTIFICATION MS6 -> MS2
+  // ==========================================
+
+  getCertificationNotificationsByFarmer(
+    agriculteurId: string
+  ): Observable<NotificationCertificationDTO[]> {
+    return this.http.get<NotificationCertificationDTO[]>(
+      `${MS2_API_CONFIG.certificationNotificationsUrl}/agriculteur/${agriculteurId}`
+    );
+  }
+
+  markCertificationNotificationAsRead(
+    id: string
+  ): Observable<NotificationCertificationDTO> {
+    return this.http.patch<NotificationCertificationDTO>(
+      `${MS2_API_CONFIG.certificationNotificationsUrl}/${id}/lue`,
+      {}
     );
   }
 

@@ -4,4 +4,5 @@ export const MS2_API_CONFIG = {
   offersUrl: '/api/ms2/offers',
   recoltesUrl: '/api/ms2/recoltes',
   marketplaceOffersUrl: '/api/ms2/marketplace/offers',
+  certificationNotificationsUrl: '/api/ms2/notifications-certifications',
 };

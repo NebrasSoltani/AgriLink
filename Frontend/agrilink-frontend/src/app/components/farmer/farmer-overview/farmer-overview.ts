@@ -1,4 +1,4 @@
-import { Component, computed, inject } from '@angular/core';
+import { Component, OnInit, computed, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterModule } from '@angular/router';
 import { ProductService } from '../../../services/product.service';
@@ -11,8 +11,12 @@ import { FarmerHeader } from '../farmer-header/farmer-header';
   templateUrl: './farmer-overview.html',
   styleUrl: './farmer-overview.css'
 })
-export class FarmerOverview {
+export class FarmerOverview implements OnInit {
   private productService = inject(ProductService);
+
+  ngOnInit(): void {
+    this.productService.refreshFarmerRating();
+  }
 
   farmer = computed(() => this.productService.getCurrentFarmer());
   farmerOffers = computed(() => this.productService.getOffersByFarmer(this.farmer().id));

@@ -21,6 +21,7 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
   const isMs4Request = req.url.startsWith('/api/ms4') || req.url.startsWith(`${MS1_API_CONFIG.gatewayBaseUrl}/api/ms4/`);
   const isMs5Request = req.url.startsWith('/api/ms5') || req.url.startsWith(`${MS1_API_CONFIG.gatewayBaseUrl}/api/ms5/`);
   const isQualityRequest = req.url.startsWith(QUALITY_API_CONFIG.baseUrl);
+  const isPublicQualityRequest = req.url.startsWith(`${QUALITY_API_CONFIG.baseUrl}/public/`);
   const ordersUrl = `${inject(ORDER_API_CONFIG).baseUrl.replace(/\/$/, '')}/api/orders`;
   const isMs3Request = req.url === ordersUrl || req.url.startsWith(`${ordersUrl}/`) || req.url.startsWith(`${ordersUrl}?`);
   const isMs7Request = req.url.startsWith(MS7_BASE_URL);
@@ -29,6 +30,7 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
     requiresAuthentication &&
     !isPublicRegister &&
     !isPublicMs1Farmer &&
+    !isPublicQualityRequest &&
     !isKeycloakToken;
 
   const attachToken = (token: string | null) => {

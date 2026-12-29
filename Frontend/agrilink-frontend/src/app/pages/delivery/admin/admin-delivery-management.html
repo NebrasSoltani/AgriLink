@@ -216,67 +216,118 @@
 
           <form [formGroup]="createForm" (ngSubmit)="submitCreateDelivery()" class="admin-form" novalidate>
             <div class="delivery-field">
-              <label class="delivery-label" for="admin-create-order-id">
-                ID de commande (UUID) *
-              </label>
-              <input
+              <div class="field-label-row">
+                <label class="delivery-label" for="admin-create-order-id">
+                  Commande en attente de livraison *
+                </label>
+                <button
+                  type="button"
+                  class="delivery-btn delivery-btn--secondary order-refresh-btn"
+                  [disabled]="pendingOrdersLoading()"
+                  (click)="loadPendingOrders()"
+                  title="Actualiser les commandes en attente"
+                >
+                  <i class="fa fa-arrows-rotate" [class.fa-spin]="pendingOrdersLoading()" aria-hidden="true"></i>
+                  <span>Actualiser</span>
+                </button>
+              </div>
+              <select
                 id="admin-create-order-id"
-                type="text"
                 formControlName="orderId"
-                class="delivery-input delivery-mono"
+                class="delivery-select delivery-mono"
                 [class.invalid]="
                   createForm.controls.orderId.touched && createForm.controls.orderId.invalid
                 "
-                placeholder="Ex: 11111111-2222-3333-4444-555555555555"
-                autocomplete="off"
-                spellcheck="false"
-              />
+                (change)="onPendingOrderSelected($event)"
+              >
+                <option value="">
+                  {{
+                    pendingOrdersLoading()
+                      ? 'Chargement des commandes en attente...'
+                      : availableOrders().length === 0
+                        ? 'Aucune commande en attente de livraison'
+                        : '-- Sélectionnez une commande --'
+                  }}
+                </option>
+                @for (order of availableOrders(); track order.externalOrderId) {
+                  <option [value]="order.externalOrderId" [title]="order.externalOrderId">
+                    {{ formatOrderOptionLabel(order) }}
+                  </option>
+                }
+              </select>
+              @if (pendingOrdersError()) {
+                <small class="delivery-field-error" role="alert">
+                  {{ pendingOrdersError() }}
+                </small>
+              } @else if (selectedPendingOrder(); as chosen) {
+                <small class="delivery-field-hint selected-order-summary">
+                  UUID : <code class="delivery-mono">{{ chosen.externalOrderId }}</code>
+                  @if (chosen.dateCommande) {
+                    · {{ formatDate(chosen.dateCommande) }}
+                  }
+                </small>
+              } @else if (!pendingOrdersLoading() && availableOrders().length === 0) {
+                <small class="delivery-field-hint">
+                  Aucune commande confirmée non livrée sans livraison associée dans MS3.
+                </small>
+              }
               @if (
                 createForm.controls.orderId.touched &&
                 createForm.controls.orderId.hasError('required')
               ) {
                 <small class="delivery-field-error" role="alert">
-                  L'identifiant de la commande est obligatoire.
+                  Veuillez sélectionner une commande.
                 </small>
               } @else if (
                 createForm.controls.orderId.touched &&
                 createForm.controls.orderId.hasError('pattern')
               ) {
                 <small class="delivery-field-error" role="alert">
-                  Veuillez saisir un UUID de commande valide.
+                  UUID de commande invalide.
                 </small>
               }
             </div>
 
             <div class="delivery-field">
               <label class="delivery-label" for="admin-create-client-id">
-                ID client Keycloak (UUID) *
+                Client *
               </label>
-              <input
+              <select
                 id="admin-create-client-id"
-                type="text"
                 formControlName="clientId"
-                class="delivery-input delivery-mono"
+                class="delivery-input"
                 [class.invalid]="
                   createForm.controls.clientId.touched && createForm.controls.clientId.invalid
                 "
-                placeholder="Ex: aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee"
-                autocomplete="off"
-                spellcheck="false"
-              />
+              >
+                <option value="">-- Sélectionnez un client --</option>
+                @if (
+                  createForm.controls.clientId.value &&
+                  !hasClientOption(createForm.controls.clientId.value)
+                ) {
+                  <option [value]="createForm.controls.clientId.value">
+                    Client de la commande ({{ createForm.controls.clientId.value.slice(0, 8) }}…)
+                  </option>
+                }
+                @for (client of clients(); track client.id) {
+                  <option [value]="client.keycloakId">
+                    {{ formatUserOptionLabel(client) }}
+                  </option>
+                }
+              </select>
               @if (
                 createForm.controls.clientId.touched &&
                 createForm.controls.clientId.hasError('required')
               ) {
                 <small class="delivery-field-error" role="alert">
-                  L'identifiant Keycloak du client est obligatoire.
+                  Le client est obligatoire.
                 </small>
               } @else if (
                 createForm.controls.clientId.touched &&
                 createForm.controls.clientId.hasError('pattern')
               ) {
                 <small class="delivery-field-error" role="alert">
-                  Veuillez saisir un UUID client valide.
+                  Veuillez sélectionner un client valide.
                 </small>
               }
             </div>
@@ -447,15 +498,18 @@
               class="assign-form__row"
               novalidate
             >
-              <input
-                type="text"
+              <select
                 formControlName="transporterId"
-                class="delivery-input delivery-mono"
-                placeholder="UUID Keycloak du transporteur"
-                aria-label="UUID Keycloak du transporteur pour le compteur actif"
-                autocomplete="off"
-                spellcheck="false"
-              />
+                class="delivery-input"
+                aria-label="Transporteur pour le compteur actif"
+              >
+                <option value="">-- Sélectionnez un transporteur --</option>
+                @for (t of transporters(); track t.id) {
+                  <option [value]="t.keycloakId">
+                    {{ formatUserOptionLabel(t) }}
+                  </option>
+                }
+              </select>
               <button
                 type="submit"
                 class="delivery-btn delivery-btn--secondary"
@@ -562,22 +616,25 @@
             >
               <div class="delivery-field assign-form__field">
                 <label class="delivery-label" for="admin-assign-transporter-id">
-                  UUID Keycloak du transporteur *
+                  Transporteur *
                 </label>
                 <div class="assign-form__row">
-                  <input
+                  <select
                     id="admin-assign-transporter-id"
-                    type="text"
                     formControlName="transporterId"
-                    class="delivery-input delivery-mono"
+                    class="delivery-input"
                     [class.invalid]="
                       assignForm.controls.transporterId.touched &&
                       assignForm.controls.transporterId.invalid
                     "
-                    placeholder="Ex: e4427809-d82a-4b0b-bb95-878c62c40ae5"
-                    autocomplete="off"
-                    spellcheck="false"
-                  />
+                  >
+                    <option value="">-- Sélectionnez un transporteur --</option>
+                    @for (t of transporters(); track t.id) {
+                      <option [value]="t.keycloakId">
+                        {{ formatUserOptionLabel(t) }}
+                      </option>
+                    }
+                  </select>
                   <button
                     type="submit"
                     class="delivery-btn delivery-btn--accent"

@@ -17,6 +17,18 @@ export interface OrderResponse {
   lignes: OrderItemResponse[];
 }
 
+export interface PendingDeliveryOrderResponse {
+  id: number;
+  externalOrderId: string;
+  clientId: number;
+  externalCustomerId: string | null;
+  deliveryAddress: string | null;
+  dateCommande: string;
+  montantTotal: number;
+  statut: OrderStatus;
+  deliveryId: string | null;
+}
+
 export interface OrderRequest {
   deliveryAddress: string;
   lignes: { produitId: number; quantite: number }[];

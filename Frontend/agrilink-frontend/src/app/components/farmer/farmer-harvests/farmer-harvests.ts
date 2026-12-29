@@ -1,11 +1,16 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, effect, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterModule, Router } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { switchMap } from 'rxjs';
 import { ProductService } from '../../../services/product.service';
+import { AgriculturalApiService } from '../../../services/agricultural-api.service';
 import { Harvest } from '../../../models/product.model';
-import { toMs2Categorie, toMs2HarvestStatus } from '../../../models/ms2.model';
+import {
+  NotificationCertificationDTO,
+  toMs2Categorie,
+  toMs2HarvestStatus,
+} from '../../../models/ms2.model';
 import { FarmerHeader } from '../farmer-header/farmer-header';
 
 @Component({
@@ -17,11 +22,92 @@ import { FarmerHeader } from '../farmer-header/farmer-header';
 })
 export class FarmerHarvests {
   private productService = inject(ProductService);
+  private agriculturalApi = inject(AgriculturalApiService);
   private router = inject(Router);
 
   farmer = computed(() => this.productService.getCurrentFarmer());
   allProducts = computed(() => this.productService.getProducts());
   farmerHarvests = computed(() => this.productService.getHarvestsByFarmer(this.farmer().id));
+
+  // Notifications de certification reçues de MS6 via RabbitMQ -> MS2
+  certificationNotifications = signal<NotificationCertificationDTO[]>([]);
+  latestNotification = signal<NotificationCertificationDTO | null>(null);
+  notificationsLoading = signal<boolean>(false);
+  notificationsError = signal<string>('');
+  private lastLoadedFarmerUuid: string | null = null;
+
+  certificationsByHarvestId = computed(() => {
+    const map: Record<string, NotificationCertificationDTO[]> = {};
+    for (const notif of this.certificationNotifications()) {
+      if (!notif.recolteId) continue;
+      if (!map[notif.recolteId]) {
+        map[notif.recolteId] = [];
+      }
+      map[notif.recolteId].push(notif);
+    }
+    return map;
+  });
+
+  constructor() {
+    effect(() => {
+      const uuid = this.productService.getActiveFarmerUuid();
+      if (uuid && uuid !== this.lastLoadedFarmerUuid) {
+        this.lastLoadedFarmerUuid = uuid;
+        this.loadCertificationNotifications(uuid);
+      }
+    });
+  }
+
+  loadCertificationNotifications(farmerUuid?: string): void {
+    const uuid = farmerUuid ?? this.productService.getActiveFarmerUuid();
+    if (!uuid) {
+      this.certificationNotifications.set([]);
+      this.latestNotification.set(null);
+      return;
+    }
+
+    this.notificationsLoading.set(true);
+    this.notificationsError.set('');
+    this.agriculturalApi.getCertificationNotificationsByFarmer(uuid).subscribe({
+      next: items => {
+        const list = items ?? [];
+        this.certificationNotifications.set(list);
+        this.notificationsLoading.set(false);
+
+        // Afficher uniquement la dernière notification non lue,
+        // puis marquer les non-lues comme lues pour qu'elles disparaissent au prochain refresh.
+        const unread = list.filter(n => !n.lue);
+        const latestUnread = unread[0] ?? null;
+        this.latestNotification.set(latestUnread);
+
+        for (const notif of unread) {
+          this.agriculturalApi.markCertificationNotificationAsRead(notif.id).subscribe({
+            error: () => {
+              // On ignore silencieusement si la mise à jour échoue.
+            }
+          });
+        }
+      },
+      error: err => {
+        this.notificationsLoading.set(false);
+        this.latestNotification.set(null);
+        this.notificationsError.set(
+          this.agriculturalApi.formatErrorMessage(
+            err,
+            'Impossible de charger les notifications de certification.'
+          )
+        );
+      }
+    });
+  }
+
+  dismissLatestNotification(): void {
+    this.latestNotification.set(null);
+  }
+
+  getHarvestCertifications(harvestId: string): NotificationCertificationDTO[] {
+    return this.certificationsByHarvestId()[harvestId] ?? [];
+  }
 
   statusFilter = signal<string>('Tous');
   toastMessage = signal<string>('');

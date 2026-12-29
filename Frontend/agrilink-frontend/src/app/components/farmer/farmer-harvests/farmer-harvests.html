@@ -53,6 +53,60 @@
       </a>
     </div>
 
+    <!-- DERNIÈRE NOTIFICATION DE CERTIFICATION (MS6 -> MS2) -->
+    @if (notificationsError() || latestNotification()) {
+      <section class="cert-notif-panel" aria-label="Dernière notification de certification">
+        <div class="cert-notif-header">
+          <div class="cert-notif-title">
+            <i class="fa fa-award"></i>
+            <div>
+              <h3>
+                Dernière certification reçue
+                @if (latestNotification()) {
+                  <span class="cert-unread-badge">Nouvelle</span>
+                }
+              </h3>
+              <p>Certification délivrée par le service Qualité (MS6)</p>
+            </div>
+          </div>
+          @if (latestNotification()) {
+            <button
+              type="button"
+              class="btn-notif-refresh"
+              (click)="dismissLatestNotification()"
+              aria-label="Fermer la notification"
+            >
+              <i class="fa fa-times"></i>
+              <span>Fermer</span>
+            </button>
+          }
+        </div>
+
+        @if (notificationsError()) {
+          <p class="cert-notif-error">{{ notificationsError() }}</p>
+        }
+
+        @if (latestNotification(); as notif) {
+          <div class="cert-notif-list">
+            <div class="cert-notif-item is-unread">
+              <div class="cert-notif-body">
+                <div class="cert-notif-meta">
+                  <strong>
+                    {{ notif.nomCertification || 'Certification agricole' }}
+                  </strong>
+                  @if (notif.numeroCertification) {
+                    <span class="cert-num-pill">N° {{ notif.numeroCertification }}</span>
+                  }
+                  <span class="cert-notif-date">{{ notif.recueLe | date:'dd/MM/yyyy à HH:mm' }}</span>
+                </div>
+                <p class="cert-notif-msg">{{ notif.message }}</p>
+              </div>
+            </div>
+          </div>
+        }
+      </section>
+    }
+
     <!-- HARVEST CARDS GRID -->
     @if (filteredHarvests().length > 0) {
       <div class="harvests-cards-grid">
@@ -79,6 +133,19 @@
             </div>
 
             <!-- SPECS -->
+            @if (getHarvestCertifications(h.id).length > 0) {
+              <div class="harvest-cert-banner">
+                <i class="fa fa-award"></i>
+                <span>
+                  Certifiée :
+                  <strong>{{ getHarvestCertifications(h.id)[0].nomCertification || 'Label qualité' }}</strong>
+                  @if (getHarvestCertifications(h.id)[0].numeroCertification) {
+                    (N° {{ getHarvestCertifications(h.id)[0].numeroCertification }})
+                  }
+                </span>
+              </div>
+            }
+
             <div class="harvest-card__specs">
               <div class="spec-item">
                 <span class="si-label"><i class="fa fa-map-marked-alt"></i> Parcelle / Lieu :</span>

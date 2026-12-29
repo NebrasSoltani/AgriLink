@@ -2,7 +2,12 @@ import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { catchError, map, Observable, of, switchMap, throwError } from 'rxjs';
 import { ORDER_API_CONFIG } from '../config/order-api.config';
-import { CatalogReference, OrderRequest, OrderResponse } from '../models/order.model';
+import {
+  CatalogReference,
+  OrderRequest,
+  OrderResponse,
+  PendingDeliveryOrderResponse,
+} from '../models/order.model';
 import { CustomerContextService } from './customer-context.service';
 import { orderHttpErrorMessage } from './ms3-http';
 
@@ -61,6 +66,11 @@ export class OrderApiService {
       ),
       catchError((e) => this.fail(e)),
     );
+  }
+  getPendingDeliveryOrders(): Observable<PendingDeliveryOrderResponse[]> {
+    return this.http
+      .get<PendingDeliveryOrderResponse[]>(`${this.base}/api/orders/admin/pending-delivery`)
+      .pipe(catchError((e) => this.fail(e)));
   }
   confirmOrder(id: number) {
     return this.customer.getCustomerId().pipe(

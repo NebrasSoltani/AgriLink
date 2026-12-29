@@ -102,12 +102,12 @@
         }
       </section>
 
-      <!-- RECHERCHE DIRECTE PAR UUID DE COMMANDE -->
+      <!-- SÉLECTION DIRECTE PAR COMMANDE -->
       <section class="delivery-card" aria-labelledby="client-search-heading">
         <div class="delivery-card__header">
           <h2 id="client-search-heading" class="delivery-card__title">
             <i class="fa fa-magnifying-glass" aria-hidden="true"></i>
-            <span>Rechercher ma livraison par UUID de commande</span>
+            <span>Rechercher ma livraison par commande</span>
           </h2>
 
           @if (lastSearchedOrderId()) {
@@ -123,15 +123,41 @@
           }
         </div>
 
-        <app-delivery-search-form
-          label="Identifiant UUID de votre commande"
-          placeholder="Ex: 11111111-2222-3333-4444-555555555555"
-          buttonLabel="Suivre la livraison"
-          [loading]="searchLoading()"
-          [initialValue]="initialOrderId()"
-          (searchSubmitted)="onSearch($event)"
-          (searchCleared)="clearSearch()"
-        />
+        <div class="delivery-field">
+          <label class="delivery-label" for="client-order-select">
+            Sélectionnez une commande
+          </label>
+          <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
+            <select
+              id="client-order-select"
+              class="delivery-input"
+              style="flex:1;min-width:240px;"
+              [value]="initialOrderId()"
+              [disabled]="listLoading() || searchLoading()"
+              (change)="onOrderSelectChange($event)"
+            >
+              <option value="">-- Sélectionnez une commande --</option>
+              @for (item of deliveries(); track item.id) {
+                <option [value]="item.orderId">
+                  {{ formatOrderDropdownLabel(item) }}
+                </option>
+              }
+            </select>
+            @if (initialOrderId()) {
+              <button
+                type="button"
+                class="delivery-btn delivery-btn--secondary"
+                (click)="initialOrderId.set(''); clearSearch()"
+              >
+                <i class="fa fa-times" aria-hidden="true"></i>
+                <span>Effacer</span>
+              </button>
+            }
+          </div>
+          @if (!listLoading() && deliveries().length === 0) {
+            <small class="delivery-hint">Aucune livraison disponible pour votre compte.</small>
+          }
+        </div>
       </section>
 
       <!-- ÉTATS -->

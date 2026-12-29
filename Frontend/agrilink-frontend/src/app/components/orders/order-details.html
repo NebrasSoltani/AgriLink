@@ -51,7 +51,7 @@
       </section>
       <aside class="summary card"><div class="summary-heading"><span class="summary-emblem"><i class="fa fa-file-text-o" aria-hidden="true"></i></span><div><small>Récapitulatif</small><h2>Votre commande</h2></div></div>
         <a class="back-link" routerLink="/reclamations" [queryParams]="{ commandeId: current.id }">Signaler un problème</a>
-        @if (current.statut === 'DELIVERED') {
+        @if (current.statut === 'DELIVERED' && !reviewSubmitted()) {
           <button type="button" class="btn-primary action" (click)="openReviewModal()">
             <i class="fa fa-star" aria-hidden="true"></i> Donner mon avis sur l’agriculteur
           </button>

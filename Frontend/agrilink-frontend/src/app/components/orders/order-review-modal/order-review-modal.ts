@@ -134,6 +134,9 @@ export class OrderReviewModal implements OnInit {
         },
         error: err => {
           this.submitting.set(false);
+          if (err instanceof HttpErrorResponse && err.status === 409) {
+            this.submitted.emit(agriculteurId);
+          }
           this.error.set(this.mapError(err));
         },
       });

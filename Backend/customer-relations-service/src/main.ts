@@ -4,8 +4,10 @@ import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import { AppModule } from './app.module';
 import { EurekaService } from './eureka/eureka.service';
 import { AllExceptionsFilter } from './common/filters/all-exceptions.filter';
+import { loadConfigFromServer } from './config/config-server.loader';
 
 async function bootstrap() {
+  await loadConfigFromServer();
   const app = await NestFactory.create(AppModule);
 
   app.setGlobalPrefix('api/ms7');

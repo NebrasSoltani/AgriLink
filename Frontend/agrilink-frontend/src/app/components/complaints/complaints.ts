@@ -1,4 +1,4 @@
-import { DatePipe } from '@angular/common';
+import { DatePipe, DecimalPipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -29,7 +29,7 @@ function allowedTransitionsFor(
   const base: Record<Exclude<ComplaintStatus, 'CLOSED'>, ComplaintStatus[]> = {
     OPEN: ['IN_PROGRESS', 'CLOSED'],
     IN_PROGRESS: ['RESOLVED', 'OPEN', 'CLOSED'],
-    RESOLVED: ['IN_PROGRESS', 'CLOSED'],
+    RESOLVED: ['CLOSED'],
   };
   return base[status];
 }
@@ -65,7 +65,7 @@ function errorText(error: unknown, isAuthenticated = true): string {
 
 @Component({
   standalone: true,
-  imports: [DatePipe, FormsModule, RouterLink],
+  imports: [DatePipe, DecimalPipe, FormsModule, RouterLink],
   templateUrl: './complaints.html',
   styleUrl: './complaints.css',
 })
@@ -125,6 +125,7 @@ export class Complaints {
   readonly creating = signal(false);
   readonly sending = signal(false);
   readonly updatingStatus = signal(false);
+  readonly pendingClose = signal<Complaint | null>(null);
 
   commandeId = '';
   sujet = '';
@@ -132,6 +133,7 @@ export class Complaints {
   contenu = '';
 
   readonly isClient = computed(() => this.auth.currentRole() === 'CLIENT');
+  readonly isFarmer = computed(() => this.auth.currentRole() === 'AGRICULTEUR');
   readonly isStaff = computed(() => {
     const role = this.auth.currentRole();
     return role === 'ADMIN' || role === 'AGRICULTEUR';
@@ -161,15 +163,13 @@ export class Complaints {
 
   constructor() {
     const sessionKeycloakId = this.auth.session()?.keycloakId ?? '';
-    const defaultFarmer =
-      this.requestedFarmerId?.trim() ||
-      (this.auth.currentRole() === 'AGRICULTEUR' ? sessionKeycloakId : '');
+    const defaultFarmer = this.isFarmer() ? sessionKeycloakId : '';
     if (defaultFarmer) {
       this.farmerId = defaultFarmer;
       this.searchId = defaultFarmer;
     }
 
-    if (this.requestedTab === 'reviews') {
+    if (this.requestedTab === 'reviews' && this.isFarmer()) {
       this.reviewsTab.set(true);
     }
 
@@ -182,7 +182,7 @@ export class Complaints {
       }
     }
 
-    if (this.searchId) {
+    if (this.isFarmer() && this.searchId) {
       this.refreshReviews(this.searchId);
     }
   }
@@ -369,7 +369,15 @@ export class Complaints {
   }
 
   select(complaint: Complaint) {
-    if (this.selected()?._id !== complaint._id) this.contenu = '';
+    if (this.selected()?._id === complaint._id) {
+      this.threadRequest?.unsubscribe();
+      this.selected.set(null);
+      this.messages.set(null);
+      this.threadError.set('');
+      this.statusFeedback.set('');
+      return;
+    }
+    this.contenu = '';
     this.selected.set(complaint);
     this.statusFeedback.set('');
     this.threadRequest?.unsubscribe();
@@ -392,13 +400,26 @@ export class Complaints {
 
   changeStatus(complaint: Complaint, nextStatus: ComplaintStatus) {
     if (this.updatingStatus()) return;
-    if (
-      nextStatus === 'CLOSED' &&
-      !confirm('Clôturer définitivement cette réclamation ? Plus aucun message ne pourra être envoyé.')
-    ) {
+    if (nextStatus === 'CLOSED') {
+      this.pendingClose.set(complaint);
       return;
     }
+    this.performStatusUpdate(complaint, nextStatus);
+  }
 
+  cancelClose() {
+    if (this.updatingStatus()) return;
+    this.pendingClose.set(null);
+  }
+
+  confirmClose() {
+    const target = this.pendingClose();
+    if (!target || this.updatingStatus()) return;
+    this.pendingClose.set(null);
+    this.performStatusUpdate(target, 'CLOSED');
+  }
+
+  private performStatusUpdate(complaint: Complaint, nextStatus: ComplaintStatus) {
     this.updatingStatus.set(true);
     this.threadError.set('');
     this.statusFeedback.set('');

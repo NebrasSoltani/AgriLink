@@ -9,8 +9,8 @@ export class Complaint {
   @Prop({ required: true, trim: true })
   clientId: string;
 
-  @Prop({ required: true, trim: true })
-  agriculteurId: string;
+  @Prop({ required: false, trim: true })
+  agriculteurId?: string;
 
   @Prop({ required: true, trim: true })
   commandeId: string;

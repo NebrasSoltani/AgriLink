@@ -7,6 +7,7 @@ import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -17,6 +18,8 @@ public interface OrderRepository extends JpaRepository<Order, Long> {
     List<Order> findByStatut(OrderStatus statut);
 
     List<Order> findByClientIdAndStatut(Long clientId, OrderStatus statut);
+
+    List<Order> findByStatutInAndDeliveryIdIsNullOrderByDateCommandeDescIdDesc(Collection<OrderStatus> statuts);
 
     @EntityGraph(attributePaths = "lignes")
     Optional<Order> findWithLignesById(Long id);

@@ -78,6 +78,17 @@ export interface RecolteReponseDTO {
   statut: Ms2StatutRecolte;
 }
 
+export interface NotificationCertificationDTO {
+  id: string;
+  recolteId: string | null;
+  agriculteurId: string | null;
+  nomCertification: string | null;
+  numeroCertification: string | null;
+  message: string;
+  lue: boolean;
+  recueLe: string;
+}
+
 export interface SpringPage<T> {
   content: T[];
   totalElements: number;

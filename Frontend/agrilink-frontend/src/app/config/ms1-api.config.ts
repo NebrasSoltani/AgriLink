@@ -1,8 +1,8 @@
 export const MS1_API_CONFIG = {
-  gatewayBaseUrl: 'http://localhost:9000',
+  gatewayBaseUrl: '',
   usersBaseUrl: '/api/ms1/users',
   keycloak: {
-    baseUrl: 'http://localhost:8081',
+    baseUrl: '/realms',
     realm: 'agrilink',
     clientId: 'agrilink-frontend',
     tokenUrl: '/realms/agrilink/protocol/openid-connect/token',
