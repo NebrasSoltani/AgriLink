@@ -22,7 +22,10 @@ import static org.assertj.core.api.Assertions.assertThat;
                 + "org.springframework.boot.autoconfigure.jdbc.DataSourceAutoConfiguration,"
                 + "org.springframework.boot.autoconfigure.orm.jpa.HibernateJpaAutoConfiguration,"
                 + "org.springframework.boot.autoconfigure.jdbc.DataSourceTransactionManagerAutoConfiguration",
-        "spring.rabbitmq.listener.simple.auto-startup=false"
+        "spring.rabbitmq.listener.simple.auto-startup=false",
+        "spring.cloud.config.enabled=false",
+        "eureka.client.enabled=false",
+        "management.endpoints.web.exposure.include=health,info,metrics,prometheus"
 })
 @AutoConfigureMockMvc
 class SwaggerOpenApiTest {

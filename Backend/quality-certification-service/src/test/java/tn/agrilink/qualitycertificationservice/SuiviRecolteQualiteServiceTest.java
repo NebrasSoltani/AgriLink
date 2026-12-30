@@ -6,13 +6,17 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import tn.agrilink.backend.qualitycertificationservice.entity.ControleQualite;
 import tn.agrilink.backend.qualitycertificationservice.entity.SuiviRecolteQualite;
+import tn.agrilink.backend.qualitycertificationservice.enums.DecisionQualite;
 import tn.agrilink.backend.qualitycertificationservice.enums.StatutControle;
+import tn.agrilink.backend.qualitycertificationservice.enums.TypeControle;
 import tn.agrilink.backend.qualitycertificationservice.repository.ControleQualiteRepository;
 import tn.agrilink.backend.qualitycertificationservice.repository.ProcessedEventRepository;
 import tn.agrilink.backend.qualitycertificationservice.repository.SuiviRecolteQualiteRepository;
 import tn.agrilink.backend.qualitycertificationservice.services.SuiviRecolteQualiteService;
 
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -45,30 +49,37 @@ class SuiviRecolteQualiteServiceTest {
 
     @Test
     void activeControlTakesPrecedenceOverCompletedControls() {
-        when(controleRepository.existsByRecolteIdAndStatut(recolteId, StatutControle.EN_COURS)).thenReturn(true);
+        ControleQualite receptionEnCours = new ControleQualite();
+        receptionEnCours.setTypeControle(TypeControle.RECEPTION);
+        receptionEnCours.setStatut(StatutControle.EN_COURS);
+
+        when(controleRepository.findByRecolteId(recolteId)).thenReturn(List.of(receptionEnCours));
 
         service.recalculerStatut(recolteId);
 
-        assertThat(suivi.getStatutSuivi()).isEqualTo(SuiviRecolteQualite.StatutSuiviQualite.CONTROLE_EN_COURS);
+        assertThat(suivi.getStatutSuivi()).isEqualTo(SuiviRecolteQualite.StatutSuiviQualite.RECEPTION_EN_COURS);
     }
 
     @Test
     void completedControlSetsCompletedStatusWhenNoActiveControlExists() {
-        when(controleRepository.existsByRecolteIdAndStatut(recolteId, StatutControle.EN_COURS)).thenReturn(false);
-        when(controleRepository.existsByRecolteIdAndStatut(recolteId, StatutControle.TERMINE)).thenReturn(true);
+        ControleQualite receptionValidee = new ControleQualite();
+        receptionValidee.setTypeControle(TypeControle.RECEPTION);
+        receptionValidee.setStatut(StatutControle.TERMINE);
+        receptionValidee.setDecision(DecisionQualite.CONFORME);
+
+        when(controleRepository.findByRecolteId(recolteId)).thenReturn(List.of(receptionValidee));
 
         service.recalculerStatut(recolteId);
 
-        assertThat(suivi.getStatutSuivi()).isEqualTo(SuiviRecolteQualite.StatutSuiviQualite.CONTROLE_TERMINE);
+        assertThat(suivi.getStatutSuivi()).isEqualTo(SuiviRecolteQualite.StatutSuiviQualite.EN_ATTENTE_STOCKAGE);
     }
 
     @Test
     void onlyCancelledOrMissingControlsLeaveHarvestWaiting() {
-        when(controleRepository.existsByRecolteIdAndStatut(recolteId, StatutControle.EN_COURS)).thenReturn(false);
-        when(controleRepository.existsByRecolteIdAndStatut(recolteId, StatutControle.TERMINE)).thenReturn(false);
+        when(controleRepository.findByRecolteId(recolteId)).thenReturn(List.of());
 
         service.recalculerStatut(recolteId);
 
-        assertThat(suivi.getStatutSuivi()).isEqualTo(SuiviRecolteQualite.StatutSuiviQualite.EN_ATTENTE_CONTROLE);
+        assertThat(suivi.getStatutSuivi()).isEqualTo(SuiviRecolteQualite.StatutSuiviQualite.EN_ATTENTE_RECEPTION);
     }
 }

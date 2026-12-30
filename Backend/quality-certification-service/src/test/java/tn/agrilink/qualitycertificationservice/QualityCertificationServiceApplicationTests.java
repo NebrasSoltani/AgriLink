@@ -10,7 +10,9 @@ import tn.agrilink.backend.qualitycertificationservice.QualityCertificationServi
                 "spring.datasource.url=jdbc:h2:mem:ms6test;DB_CLOSE_DELAY=-1",
                 "spring.rabbitmq.listener.simple.auto-startup=false",
                 "eureka.client.enabled=false",
-                "spring.cloud.discovery.enabled=false"
+                "spring.cloud.discovery.enabled=false",
+                "spring.cloud.config.enabled=false",
+                "spring.security.oauth2.resourceserver.jwt.jwk-set-uri=http://localhost:8081/realms/agrilink/protocol/openid-connect/certs"
         }
 )
 class QualityCertificationServiceApplicationTests {
