@@ -156,11 +156,11 @@ describe('ComplaintsService', () => {
     expect(updated.statut).toBe(ComplaintStatus.IN_PROGRESS);
   });
 
-  it('interdit à un agriculteur de clôturer une réclamation', async () => {
+  it('interdit à un client de clôturer une réclamation', async () => {
     await expect(
-      service.cloturerReclamation('665f1f77bcf86cd799439011', agriculteur),
+      service.cloturerReclamation('665f1f77bcf86cd799439011', client),
     ).rejects.toThrow(
-      'Seul un administrateur ou le service client peut clôturer une réclamation',
+      'Seul un administrateur ou l’agriculteur concerné peut clôturer une réclamation',
     );
   });
 
