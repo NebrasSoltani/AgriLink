@@ -42,9 +42,13 @@ public class SecurityConfig {
                                 "/actuator/health",
                                 "/actuator/health/**",
                                 "/actuator/info",
+                                "/actuator/prometheus",
                                 "/v3/api-docs/**",
                                 "/swagger-ui/**",
-                                "/swagger-ui.html"
+                                "/swagger-ui.html",
+                                "/api/qualite-agricole/v3/api-docs/**",
+                                "/api/qualite-agricole/swagger-ui/**",
+                                "/api/qualite-agricole/swagger-ui.html"
                         ).permitAll()
                         // Les autres API nécessitent un JWT valide
                         .anyRequest().authenticated()

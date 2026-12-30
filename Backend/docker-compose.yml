@@ -74,6 +74,7 @@ services:
       CLOUDINARY_CLOUD_NAME: "${CLOUDINARY_CLOUD_NAME:-dummy_cloud}"
       CLOUDINARY_API_KEY: "${CLOUDINARY_API_KEY:-dummy_key}"
       CLOUDINARY_API_SECRET: "${CLOUDINARY_API_SECRET:-dummy_secret}"
+      SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI: http://keycloak:8080/realms/agrilink/protocol/openid-connect/certs
       SPRING_CONFIG_IMPORT: "configserver:http://config-server:8888"
       SPRING_CLOUD_CONFIG_ENABLED: "true"
       CONFIG_SERVER_URL: "http://config-server:8888"
@@ -346,6 +347,7 @@ services:
       KC_HTTP_ENABLED: "true"
       KC_HOSTNAME: "http://localhost:8081"
       KC_HEALTH_ENABLED: "true"
+      KC_METRICS_ENABLED: "true"
       KEYCLOAK_ADMIN_CLIENT_SECRET: "${KEYCLOAK_ADMIN_CLIENT_SECRET:-ms1_secret_local}"
     volumes:
       - keycloak-data:/opt/keycloak/data
@@ -400,6 +402,30 @@ services:
       mongodb:
         condition: service_healthy
 
+  # Monitoring: Prometheus & Grafana
+  prometheus:
+    image: prom/prometheus:latest
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus_data:/prometheus
+    restart: unless-stopped
+
+  grafana:
+    image: grafana/grafana:latest
+    ports:
+      - "3000:3000"
+    environment:
+      GF_SECURITY_ADMIN_USER: "${GRAFANA_ADMIN_USER:-admin}"
+      GF_SECURITY_ADMIN_PASSWORD: "${GRAFANA_ADMIN_PASSWORD:-admin}"
+    volumes:
+      - grafana_data:/var/lib/grafana
+      - ./monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
+    depends_on:
+      - prometheus
+    restart: unless-stopped
+
   # Frontend Angular
   frontend:
     build:
@@ -425,3 +451,5 @@ volumes:
   rabbitmq_data:
   keycloak-data:
   mongodb-data:
+  prometheus_data:
+  grafana_data:

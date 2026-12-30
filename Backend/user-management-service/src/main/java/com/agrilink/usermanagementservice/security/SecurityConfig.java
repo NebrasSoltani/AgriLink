@@ -50,11 +50,15 @@ public class SecurityConfig {
                     a.requestMatchers(HttpMethod.POST, "/api/ms1/users/register").permitAll();
                     // Nom de famille public des agriculteurs pour les offres marketplace
                     a.requestMatchers(HttpMethod.GET, "/api/ms1/users/public/farmers/*").permitAll();
-                    // Documentation de l'API (retirer ou restreindre en production)
-                    a.requestMatchers("/swagger-ui/**", "/swagger-ui.html", "/v3/api-docs/**").permitAll();
+                    // Documentation de l'API (directe et via API Gateway ; retirer ou restreindre en production)
+                    a.requestMatchers(
+                            "/swagger-ui/**", "/swagger-ui.html", "/v3/api-docs/**",
+                            "/api/ms1/swagger-ui/**", "/api/ms1/swagger-ui.html", "/api/ms1/v3/api-docs/**"
+                    ).permitAll();
                     if (h2ConsoleEnabled) {
                         a.requestMatchers("/h2-console/**").permitAll();   // DEV UNIQUEMENT
                     }
+                    a.requestMatchers("/actuator/health", "/actuator/prometheus").permitAll();
                     a.requestMatchers("/error").permitAll();
                     a.anyRequest().authenticated();
                 })

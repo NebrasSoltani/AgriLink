@@ -1,0 +1,119 @@
+name: AgriLink CI/CD
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+env:
+  REGISTRY: docker.io
+
+jobs:
+  # 1. Build & Test des microservices Spring Boot
+  test-spring:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - service: Eureka
+            java: '17'
+          - service: config-server
+            java: '17'
+          - service: api-gateway
+            java: '17'
+          - service: user-management-service
+            java: '17'
+          - service: agricultural-management-service
+            java: '17'
+          - service: order-service
+            java: '17'
+          - service: cooperative-management-service
+            java: '17'
+          - service: delivery-service
+            java: '21'
+          - service: quality-certification-service
+            java: '21'
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: ${{ matrix.java }}
+          cache: maven
+
+      - name: Test & Package ${{ matrix.service }}
+        working-directory: Backend/${{ matrix.service }}
+        run: |
+          if [ -f ./mvnw ]; then
+            chmod +x ./mvnw
+            ./mvnw -B test -DskipITs
+          else
+            mvn -B test -DskipITs
+          fi
+
+  # 2. Build & Test de MS7 (NestJS)
+  test-ms7:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: npm
+          cache-dependency-path: Backend/customer-relations-service/package-lock.json
+
+      - name: Install, Build & Test MS7
+        working-directory: Backend/customer-relations-service
+        run: |
+          npm ci
+          npm run build
+          npm test
+
+  # 3. Build & Push des images Docker (sur push main uniquement)
+  build-and-push:
+    needs: [ test-spring, test-ms7 ]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - service: Eureka
+            image: agrilink-eureka
+          - service: config-server
+            image: agrilink-config-server
+          - service: api-gateway
+            image: agrilink-api-gateway
+          - service: user-management-service
+            image: agrilink-user-management-service
+          - service: agricultural-management-service
+            image: agrilink-agricultural-management-service
+          - service: order-service
+            image: agrilink-order-service
+          - service: delivery-service
+            image: agrilink-delivery-service
+          - service: cooperative-management-service
+            image: agrilink-cooperative-management-service
+          - service: quality-certification-service
+            image: quality-certification-service
+          - service: customer-relations-service
+            image: agrilink-customer-relations-service
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: docker/login-action@v3
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      - uses: docker/build-push-action@v6
+        with:
+          context: Backend/${{ matrix.service }}
+          push: true
+          tags: |
+            ${{ secrets.DOCKERHUB_USERNAME }}/${{ matrix.image }}:latest
+            ${{ secrets.DOCKERHUB_USERNAME }}/${{ matrix.image }}:${{ github.sha }}

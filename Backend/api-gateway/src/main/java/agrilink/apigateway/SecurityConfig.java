@@ -36,14 +36,29 @@ public class SecurityConfig {
                         .pathMatchers(HttpMethod.POST, "/api/ms1/users/register").permitAll()
                         .pathMatchers(HttpMethod.GET, "/api/ms1/users/public/farmers/**").permitAll()
                         .pathMatchers(HttpMethod.GET,
+                                "/api/ms1/swagger-ui.html",
+                                "/api/ms1/swagger-ui/**",
+                                "/api/ms1/v3/api-docs/**",
                                 "/api/ms2/marketplace/**",
                                 "/api/ms2/products/**",
+                                "/api/ms2/swagger-ui.html",
+                                "/api/ms2/swagger-ui/**",
+                                "/api/ms2/v3/api-docs/**",
                                 "/api/ms5/swagger-ui.html",
                                 "/api/ms5/swagger-ui/**",
                                 "/api/ms5/v3/api-docs/**",
+                                "/api/qualite-agricole/swagger-ui.html",
+                                "/api/qualite-agricole/swagger-ui/**",
+                                "/api/qualite-agricole/v3/api-docs/**",
                                 "/api/qualite-agricole/public/**",
+                                "/api/ms7/docs",
+                                "/api/ms7/docs/**",
+                                "/api/ms7/docs-json",
+                                "/api/ms7/docs-yaml",
+                                "/api/ms7/health",
                                 "/api/ms7/reviews/agriculteur/**"
                         ).permitAll()
+                        .pathMatchers(HttpMethod.GET, "/actuator/health", "/actuator/prometheus").permitAll()
                         .anyExchange().authenticated()
                 )
                 .oauth2ResourceServer(oauth -> oauth

@@ -18,6 +18,11 @@ public class WebMvcConfig implements WebMvcConfigurer {
     public void addInterceptors(InterceptorRegistry registry) {
         registry.addInterceptor(responsableQualiteInterceptor)
                 .addPathPatterns("/api/qualite-agricole/**")
-                .excludePathPatterns("/api/qualite-agricole/public/**");
+                .excludePathPatterns(
+                        "/api/qualite-agricole/public/**",
+                        "/api/qualite-agricole/swagger-ui.html",
+                        "/api/qualite-agricole/swagger-ui/**",
+                        "/api/qualite-agricole/v3/api-docs/**"
+                );
     }
 }

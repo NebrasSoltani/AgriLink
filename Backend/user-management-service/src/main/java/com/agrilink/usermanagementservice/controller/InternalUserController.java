@@ -1,6 +1,7 @@
 package com.agrilink.usermanagementservice.controller;
 
 import com.agrilink.usermanagementservice.dto.response.UserSummaryResponse;
+import com.agrilink.usermanagementservice.exception.ErrorResponse;
 import com.agrilink.usermanagementservice.service.UserService;
 
 import io.swagger.v3.oas.annotations.Operation;
@@ -30,24 +31,25 @@ public class InternalUserController {
     }
 
     /**
-     * Endpoint reserve aux microservices internes qui ont le role ADMIN.
+     * Endpoint reserve aux microservices internes ayant le role ADMIN ou RESPONSABLE_QUALITE.
      * Permet de recuperer le resume d'un profil utilisateur a partir de son keycloakId.
      * NE PAS exposer aux utilisateurs finaux.
      */
     @Operation(
             summary = "Recuperer un profil par keycloakId (usage interne)",
-            description = "Reserve aux microservices internes authentifies avec le role ADMIN. "
+            description = "Reserve aux appels internes authentifies avec le role ADMIN ou RESPONSABLE_QUALITE. "
                     + "Retourne le resume du profil utilisateur identifie par son keycloakId Keycloak.",
             security = @SecurityRequirement(name = "bearerAuth")
     )
     @ApiResponses({
-            @ApiResponse(responseCode = "200", description = "Profil trouve"),
-            @ApiResponse(responseCode = "401", description = "Non authentifie",
-                    content = @Content(schema = @Schema(hidden = true))),
-            @ApiResponse(responseCode = "403", description = "Role ADMIN requis",
-                    content = @Content(schema = @Schema(hidden = true))),
+            @ApiResponse(responseCode = "200", description = "Profil trouve",
+                    content = @Content(mediaType = "application/json", schema = @Schema(implementation = UserSummaryResponse.class))),
+            @ApiResponse(responseCode = "401", description = "Jeton JWT absent, invalide ou expire",
+                    content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorResponse.class))),
+            @ApiResponse(responseCode = "403", description = "Role ADMIN ou RESPONSABLE_QUALITE requis",
+                    content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorResponse.class))),
             @ApiResponse(responseCode = "404", description = "Profil introuvable",
-                    content = @Content(schema = @Schema(hidden = true)))
+                    content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorResponse.class)))
     })
     @GetMapping("/keycloak/{keycloakId}")
     @PreAuthorize("hasAnyRole('ADMIN', 'RESPONSABLE_QUALITE')")

@@ -46,6 +46,7 @@ public class SecurityConfig {
                                 "/actuator/health",
                                 "/actuator/health/**",
                                 "/actuator/info",
+                                "/actuator/prometheus",
                                 "/error"
                         ).permitAll()
                         // Opérations d'administration MS4
