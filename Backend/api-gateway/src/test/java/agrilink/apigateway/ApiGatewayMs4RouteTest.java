@@ -30,7 +30,7 @@ class ApiGatewayMs4RouteTest {
                 .findFirst()
                 .orElseThrow(() -> new AssertionError("Route 'delivery-service' introuvable"));
 
-        assertThat(ms4Route.getUri()).isEqualTo(URI.create("http://localhost:8084"));
+        assertThat(ms4Route.getUri()).isEqualTo(URI.create("lb://delivery-service"));
         assertThat(ms4Route.getFilters()).isEmpty();
 
         MockServerWebExchange matchingExchange = MockServerWebExchange.from(
