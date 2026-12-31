@@ -1,0 +1,17 @@
+$kind: http-request
+url: "{{ms2Url}}/api/ms2/products/{{produitId}}/image"
+method: PUT
+headers:
+  Authorization: Bearer {{jwtToken}}
+body:
+  type: formdata
+  content:
+    - type: file
+      key: image
+      src:
+        - ""
+scripts:
+  - type: afterResponse
+    code: pm.test('Image remplacée 200', () => pm.response.to.have.status(200));
+    language: text/javascript
+order: 7000

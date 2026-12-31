@@ -1,0 +1,16 @@
+$kind: http-request
+name: http://localhost:9000/api/jobs
+description: ""
+url: http://localhost:9000/api/jobs
+method: GET
+auth:
+  type: oauth2
+  credentials:
+    addTokenTo: header
+    tokenName: apiGateway-4DAS
+    grant_type: client_credentials
+    accessTokenUrl: http://localhost:8080/realms/jobboard-4DAS3/protocol/openid-connect/token
+    clientId: ApiGatewayClient
+    clientSecret: JZQAHWpkmp68p64y4eVMfIkXUh5sqDC9tUxsIbpmO5KmrbRM98OIbi4DJrlinbv5jn9nZCZEd6EwSkI16nyjrZ
+    scope: openid
+order: 1000

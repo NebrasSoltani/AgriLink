@@ -64,6 +64,9 @@ public class OffreServiceImpl implements OffreService {
         if (dto.dateDisponibilite() == null) {
             throw new DonneesInvalidesException("La date de disponibilité est obligatoire");
         }
+        if (dto.dateDisponibilite().isBefore(java.time.LocalDate.now())) {
+            throw new DonneesInvalidesException("La date de disponibilité doit être aujourd'hui ou dans le futur");
+        }
 
         // Vérification de sécurité : l'agriculteur connecté ne peut créer une offre que pour lui-même
         securiteService.validerAccesAgriculteur(dto.agriculteurId());
@@ -188,6 +191,17 @@ public class OffreServiceImpl implements OffreService {
         offre.archiverOffre();
         Offre enregistree = offreRepository.save(offre);
         return offreMapper.toDto(enregistree);
+    }
+
+    @Override
+    public void supprimerOffre(UUID id) {
+        Offre offre = offreRepository.findById(id)
+                .orElseThrow(() -> new RessourceIntrouvableException("Offre introuvable avec l'identifiant : " + id));
+
+        // Vérification de sécurité : seul l'agriculteur propriétaire peut supprimer son offre
+        securiteService.validerAccesAgriculteur(offre.getAgriculteurId());
+
+        offreRepository.delete(offre);
     }
 
     @Override

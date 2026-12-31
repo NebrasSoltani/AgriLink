@@ -1,0 +1,22 @@
+$kind: http-request
+description: Utilisé pour vérifier qu'un utilisateur CLIENT ne peut pas appeler les endpoints ADMIN. Direct Access Grants doit être activé.
+url: "{{keycloakUrl}}/realms/{{realm}}/protocol/openid-connect/token"
+method: POST
+headers:
+  Content-Type: application/x-www-form-urlencoded
+body:
+  type: urlencoded
+  content:
+    grant_type: password
+    client_id: "{{keycloakClientId}}"
+    username: "{{CLIENT_USERNAME}}"
+    password: "{{CLIENT_PASSWORD}}"
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('Token endpoint returns 200', function () { pm.response.to.have.status(200); });
+      const data = pm.response.json();
+      pm.collectionVariables.set('CLIENT_TOKEN', data.access_token);
+      pm.test('CLIENT_TOKEN saved', function () { pm.expect(data.access_token).to.be.a('string').and.not.empty; });
+    language: text/javascript
+order: 2000

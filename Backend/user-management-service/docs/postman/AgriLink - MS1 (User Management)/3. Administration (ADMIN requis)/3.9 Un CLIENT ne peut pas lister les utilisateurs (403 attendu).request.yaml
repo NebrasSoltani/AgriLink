@@ -1,0 +1,13 @@
+$kind: http-request
+description: Utiliser un CLIENT_TOKEN valide. Ce endpoint est réservé à ADMIN.
+url: "{{baseUrl}}/api/ms1/users"
+method: GET
+auth:
+  type: bearer
+  credentials:
+    token: "{{CLIENT_TOKEN}}"
+scripts:
+  - type: afterResponse
+    code: "pm.test('CLIENT interdit : HTTP 403', function () { pm.response.to.have.status(403); });"
+    language: text/javascript
+order: 10000

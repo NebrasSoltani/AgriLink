@@ -138,6 +138,10 @@ export class AgriculturalApiService {
     );
   }
 
+  deleteOffer(id: string): Observable<void> {
+    return this.http.delete<void>(`${MS2_API_CONFIG.offersUrl}/${id}`);
+  }
+
   // ==========================================
   // MARKETPLACE (/api/ms2/marketplace/offers)
   // ==========================================
@@ -232,6 +236,10 @@ export class AgriculturalApiService {
       `${MS2_API_CONFIG.recoltesUrl}/${id}/status`,
       { statut }
     );
+  }
+
+  deleteHarvest(id: string): Observable<void> {
+    return this.http.delete<void>(`${MS2_API_CONFIG.recoltesUrl}/${id}`);
   }
 
   // ==========================================

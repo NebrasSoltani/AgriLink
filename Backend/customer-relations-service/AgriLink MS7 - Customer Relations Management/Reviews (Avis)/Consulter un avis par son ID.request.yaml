@@ -1,0 +1,5 @@
+$kind: http-request
+description: Obtenir les détails d'un avis via son identifiant MongoDB.
+url: "{{baseUrl}}/api/ms7/reviews/{{reviewId}}"
+method: GET
+order: 4000

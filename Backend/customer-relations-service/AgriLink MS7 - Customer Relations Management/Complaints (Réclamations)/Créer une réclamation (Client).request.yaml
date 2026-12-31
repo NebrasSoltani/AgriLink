@@ -1,0 +1,19 @@
+$kind: http-request
+description: Crée une nouvelle réclamation associée à une commande (statut initial OPEN).
+url: "{{baseUrl}}/api/ms7/complaints"
+method: POST
+headers:
+  Content-Type: application/json
+  x-utilisateur-id: "{{clientId}}"
+  x-utilisateur-role: CLIENT
+body:
+  type: text
+  content: |-
+    {
+      "clientId": "{{clientId}}",
+      "agriculteurId": "{{agriculteurId}}",
+      "commandeId": "{{commandeId}}",
+      "sujet": "Produits abîmés à la livraison",
+      "description": "Une partie des tomates et des fraises était écrasée lors de la réception du colis."
+    }
+order: 1000

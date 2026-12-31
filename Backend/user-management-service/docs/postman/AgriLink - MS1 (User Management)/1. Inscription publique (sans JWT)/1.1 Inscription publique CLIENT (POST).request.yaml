@@ -1,0 +1,34 @@
+$kind: http-request
+description: "Endpoint public. Rôles autorisés selon la règle MS1 : CLIENT, AGRICULTEUR ou TRANSPORTEUR. ADMIN et les rôles responsables ne doivent pas être auto-inscriptibles. Modifier les variables NEW_CLIENT_* à chaque nouvel essai pour éviter un conflit 409."
+url: "{{baseUrl}}/api/ms1/users/register"
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "username": "{{NEW_CLIENT_USERNAME}}",
+      "email": "{{NEW_CLIENT_EMAIL}}",
+      "password": "{{NEW_CLIENT_PASSWORD}}",
+      "firstName": "Amira",
+      "lastName": "Test",
+      "phone": "22112233",
+      "address": "Nabeul",
+      "userRole": "CLIENT"
+    }
+auth:
+  type: noauth
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('Inscription publique : HTTP 201', function () { pm.response.to.have.status(201); });
+      const data = pm.response.json();
+      pm.collectionVariables.set('registeredUserId', data.id);
+      pm.collectionVariables.set('registeredKeycloakId', data.keycloakId);
+      pm.test('La réponse contient les identifiants du profil', function () {
+          pm.expect(data.id).to.exist;
+          pm.expect(data.keycloakId).to.be.a('string').and.not.empty;
+      });
+    language: text/javascript
+order: 1000

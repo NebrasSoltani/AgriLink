@@ -1,0 +1,28 @@
+$kind: http-request
+description: Deuxième exemple de création administrative. Modifier les variables d'identification pour éviter les doublons.
+url: "{{baseUrl}}/api/ms1/users/admin/create"
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "username": "{{RESP_QUALITE_USERNAME}}",
+      "email": "{{RESP_QUALITE_EMAIL}}",
+      "password": "{{RESP_QUALITE_PASSWORD}}",
+      "firstName": "Sarra",
+      "lastName": "Qualite",
+      "phone": "22116677",
+      "address": "Tunis",
+      "userRole": "RESPONSABLE_QUALITE"
+    }
+auth:
+  type: bearer
+  credentials:
+    token: "{{ADMIN_TOKEN}}"
+scripts:
+  - type: afterResponse
+    code: "pm.test('Création responsable qualité : HTTP 201', function () { pm.response.to.have.status(201); });"
+    language: text/javascript
+order: 2000

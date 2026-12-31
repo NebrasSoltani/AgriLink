@@ -1,0 +1,3 @@
+$kind: collection
+description: Obtenir des tokens de test via Direct Access Grants si cette option est activée sur le client agrilink-frontend.
+order: 1000

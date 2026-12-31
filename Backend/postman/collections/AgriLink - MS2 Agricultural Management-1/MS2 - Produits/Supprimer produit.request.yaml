@@ -1,0 +1,9 @@
+$kind: http-request
+url: "{{ms2Url}}/api/ms2/products/{{produitId}}"
+method: DELETE
+headers:
+  Authorization: Bearer {{jwtToken}}
+scripts:
+  - type: afterResponse
+    code: pm.test('Produit supprimé 204', () => pm.response.to.have.status(204));
+order: 9000

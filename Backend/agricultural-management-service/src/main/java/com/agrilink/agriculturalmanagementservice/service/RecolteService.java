@@ -26,6 +26,8 @@ public interface RecolteService {
 
     RecolteReponseDTO modifierStatutRecolte(UUID id, StatutRecolte statut);
 
+    void supprimerRecolte(UUID id);
+
     ReservationQuantiteResponse reserverQuantite(UUID id, ReservationQuantiteRequest request);
 
     void enregistrerQuantiteRecue(QuantiteRecolteRecueEvent event);

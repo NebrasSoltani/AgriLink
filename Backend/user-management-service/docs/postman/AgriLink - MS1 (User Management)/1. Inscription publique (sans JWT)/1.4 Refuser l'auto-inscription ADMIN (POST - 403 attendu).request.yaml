@@ -1,0 +1,26 @@
+$kind: http-request
+description: "Test de règle métier : l'ADMIN ne doit pas pouvoir s'inscrire publiquement."
+url: "{{baseUrl}}/api/ms1/users/register"
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "username": "{{FORBIDDEN_ADMIN_USERNAME}}",
+      "email": "{{FORBIDDEN_ADMIN_EMAIL}}",
+      "password": "{{NEW_CLIENT_PASSWORD}}",
+      "firstName": "Unauthorized",
+      "lastName": "Admin",
+      "phone": "22000000",
+      "address": "Tunis",
+      "userRole": "ADMIN"
+    }
+auth:
+  type: noauth
+scripts:
+  - type: afterResponse
+    code: "pm.test('Auto-inscription ADMIN refusée : HTTP 403', function () { pm.response.to.have.status(403); });"
+    language: text/javascript
+order: 4000

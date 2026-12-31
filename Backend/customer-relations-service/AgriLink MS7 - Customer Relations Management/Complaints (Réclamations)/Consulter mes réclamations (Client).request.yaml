@@ -1,0 +1,8 @@
+$kind: http-request
+description: Récupère toutes les réclamations créées par le client connecté.
+url: "{{baseUrl}}/api/ms7/complaints/mine"
+method: GET
+headers:
+  x-utilisateur-id: "{{clientId}}"
+  x-utilisateur-role: CLIENT
+order: 2000

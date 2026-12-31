@@ -1,0 +1,12 @@
+$kind: http-request
+url: "{{baseUrl}}/api/ms1/users/keycloak/{{registeredKeycloakId}}"
+method: GET
+auth:
+  type: bearer
+  credentials:
+    token: "{{CLIENT_TOKEN}}"
+scripts:
+  - type: afterResponse
+    code: "pm.test('Accès interne refusé : HTTP 403', function () { pm.response.to.have.status(403); });"
+    language: text/javascript
+order: 2000

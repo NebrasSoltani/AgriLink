@@ -2,7 +2,7 @@ import { Component, computed, effect, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterModule, Router } from '@angular/router';
 import { FormsModule } from '@angular/forms';
-import { switchMap } from 'rxjs';
+import { of, switchMap } from 'rxjs';
 import { ProductService } from '../../../services/product.service';
 import { AgriculturalApiService } from '../../../services/agricultural-api.service';
 import { Harvest } from '../../../models/product.model';
@@ -71,12 +71,12 @@ export class FarmerHarvests {
     this.agriculturalApi.getCertificationNotificationsByFarmer(uuid).subscribe({
       next: items => {
         const list = items ?? [];
-        this.certificationNotifications.set(list);
+        const unread = list.filter(n => !n.lue);
+        this.certificationNotifications.set(unread);
         this.notificationsLoading.set(false);
 
         // Afficher uniquement la dernière notification non lue,
         // puis marquer les non-lues comme lues pour qu'elles disparaissent au prochain refresh.
-        const unread = list.filter(n => !n.lue);
         const latestUnread = unread[0] ?? null;
         this.latestNotification.set(latestUnread);
 
@@ -116,6 +116,7 @@ export class FarmerHarvests {
   showModal = signal<boolean>(false);
   modalMode = signal<'create' | 'edit'>('create');
   editingHarvestId = signal<string | null>(null);
+  editingHarvestInitialStatus = signal<'Planifiée' | 'En cours' | 'Récoltée' | 'Commercialisée'>('Récoltée');
 
   // Choice: Existing product vs Create new product
   productMode = signal<'existing' | 'new'>('existing');
@@ -173,10 +174,11 @@ export class FarmerHarvests {
     this.selectedProductId.set(harvest.productId);
     this.harvestParcel.set(harvest.parcelName);
     this.harvestDate.set(harvest.harvestDate);
-    this.harvestQty.set(harvest.quantity);
+    this.harvestQty.set(harvest.totalQuantity ?? harvest.quantity);
     this.harvestGrade.set(harvest.qualityGrade);
     this.harvestMethod.set(harvest.method);
     this.harvestStatus.set(harvest.status);
+    this.editingHarvestInitialStatus.set(harvest.status);
     this.harvestNotes.set(harvest.notes || '');
     this.harvestSyncWithStock.set(harvest.syncedWithStock || false);
     this.showModal.set(true);
@@ -193,6 +195,21 @@ export class FarmerHarvests {
       const hId = this.editingHarvestId();
       if (hId) {
         if (farmerUuid && this.productService.isUuid(hId)) {
+          if (!this.selectedProductId()) {
+            this.showToast('❌ Veuillez sélectionner un produit.');
+            return;
+          }
+          if (!this.harvestQty() || this.harvestQty() <= 0) {
+            this.showToast('❌ La quantité totale doit être supérieure à zéro.');
+            return;
+          }
+          if (dateRecolte > todayIso) {
+            this.showToast('❌ La date de récolte ne peut pas être dans le futur.');
+            return;
+          }
+
+          const statusChanged = this.harvestStatus() !== this.editingHarvestInitialStatus();
+
           this.productService
             .updateHarvestApi(hId, {
               produitId: this.selectedProductId(),
@@ -203,11 +220,13 @@ export class FarmerHarvests {
               description: this.harvestNotes(),
             })
             .pipe(
-              switchMap(() =>
-                this.productService.updateHarvestStatusApi(
-                  hId,
-                  toMs2HarvestStatus(this.harvestStatus())
-                )
+              switchMap((updated) =>
+                statusChanged
+                  ? this.productService.updateHarvestStatusApi(
+                      hId,
+                      toMs2HarvestStatus(this.harvestStatus())
+                    )
+                  : of(updated)
               )
             )
             .subscribe({
@@ -366,6 +385,13 @@ export class FarmerHarvests {
 
   deleteHarvest(harvestId: string) {
     if (confirm('Voulez-vous supprimer cette fiche de récolte ?')) {
+      if (this.productService.getActiveFarmerUuid() && this.productService.isUuid(harvestId)) {
+        this.productService.deleteHarvestApi(harvestId).subscribe({
+          next: () => this.showToast('✅ Récolte supprimée avec succès (MS2).'),
+          error: (err: Error) => this.showToast(`❌ ${err.message}`),
+        });
+        return;
+      }
       this.productService.deleteHarvest(harvestId);
       this.showToast('Récolte supprimée.');
     }

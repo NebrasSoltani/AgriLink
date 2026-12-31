@@ -1,0 +1,32 @@
+$kind: http-request
+description: Réservé à ADMIN. Selon la politique MS1, l'ADMIN crée les rôles RESPONSABLE_COOPERATIVE et RESPONSABLE_QUALITE. Adapter userRole au nom exact du champ de AdminCreateUserRequest si nécessaire.
+url: "{{baseUrl}}/api/ms1/users/admin/create"
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "username": "{{RESP_COOP_USERNAME}}",
+      "email": "{{RESP_COOP_EMAIL}}",
+      "password": "{{RESP_COOP_PASSWORD}}",
+      "firstName": "Mariem",
+      "lastName": "Bouzaffara",
+      "phone": "22115566",
+      "address": "Béja",
+      "userRole": "RESPONSABLE_COOPERATIVE"
+    }
+auth:
+  type: bearer
+  credentials:
+    token: "{{ADMIN_TOKEN}}"
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('Création admin : HTTP 201', function () { pm.response.to.have.status(201); });
+      const data = pm.response.json();
+      pm.collectionVariables.set('managedUserId', data.id);
+      pm.collectionVariables.set('managedKeycloakId', data.keycloakId);
+    language: text/javascript
+order: 1000

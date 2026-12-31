@@ -10,7 +10,10 @@ import java.util.List;
 import java.util.UUID;
 
 @Profile("integration-ms2")
-@FeignClient(name = "agricultural-management-service")
+@FeignClient(
+        name = "agricultural-management-service",
+        configuration = Ms2CatalogFeignConfig.class
+)
 public interface Ms2CatalogClient {
     record Offer(UUID id, UUID produitId, UUID agriculteurId, BigDecimal prix, BigDecimal quantite, String statut) {}
     record Product(UUID id, String designation, String categorie, String imageUrl) {}

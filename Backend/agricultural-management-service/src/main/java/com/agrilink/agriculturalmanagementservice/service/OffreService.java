@@ -27,6 +27,8 @@ public interface OffreService {
 
     OffreReponseDTO archiverOffre(UUID id);
 
+    void supprimerOffre(UUID id);
+
     Page<OffreReponseDTO> consulterOffresMarketplace(Categorie categorie,
                                                     Double prixMin,
                                                     Double prixMax,

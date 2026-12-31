@@ -1,6 +1,7 @@
+import { MiddlewareConsumer, Module, NestModule } from '@nestjs/common';
 import { HealthController } from './health.controller';
 import { MetricsController } from './metrics.controller';
-import { Module } from '@nestjs/common';
+import { MetricsMiddleware } from './metrics.middleware';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { MongooseModule } from '@nestjs/mongoose';
 import { ComplaintMessagesModule } from './complaint-messages/complaint-messages.module';
@@ -28,4 +29,8 @@ import { UserManagementModule } from './user-management/user-management.module';
     NotificationsModule,
   ],
 })
-export class AppModule {}
+export class AppModule implements NestModule {
+  configure(consumer: MiddlewareConsumer): void {
+    consumer.apply(MetricsMiddleware).forRoutes('*');
+  }
+}

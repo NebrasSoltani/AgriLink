@@ -1,0 +1,30 @@
+$kind: http-request
+description: Exemple d'inscription publique avec le rôle AGRICULTEUR. Modifier les variables username/email avant l'exécution.
+url: "{{baseUrl}}/api/ms1/users/register"
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "username": "{{NEW_AGRI_USERNAME}}",
+      "email": "{{NEW_AGRI_EMAIL}}",
+      "password": "{{NEW_CLIENT_PASSWORD}}",
+      "firstName": "Sami",
+      "lastName": "Agriculteur",
+      "phone": "22113344",
+      "address": "Béja",
+      "userRole": "AGRICULTEUR"
+    }
+auth:
+  type: noauth
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('Inscription AGRICULTEUR : HTTP 201', function () { pm.response.to.have.status(201); });
+      const data = pm.response.json();
+      pm.collectionVariables.set('agriculteurProfileId', data.id);
+      pm.collectionVariables.set('agriculteurKeycloakId', data.keycloakId);
+    language: text/javascript
+order: 2000

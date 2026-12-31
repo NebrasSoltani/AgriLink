@@ -1,0 +1,24 @@
+$kind: http-request
+url: "{{ms2Url}}/api/ms2/offers"
+method: POST
+headers:
+  Authorization: Bearer {{jwtToken}}
+  Content-Type: application/json
+body:
+  type: text
+  content: |-
+    {
+      "produitId": "{{produitId}}",
+      "agriculteurId": "{{agriculteurId}}",
+      "prix": 250.0,
+      "quantite": 400.0,
+      "dateDisponibilite": "2026-12-20"
+    }
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('Offre créée 201', () => pm.response.to.have.status(201));
+      const o = pm.response.json();
+      pm.environment.set('offreId', o.id);
+      pm.test('Statut BROUILLON', () => pm.expect(o.statut).to.eql('BROUILLON'));
+order: 1000

@@ -1,0 +1,9 @@
+$kind: http-request
+url: "{{ms2Url}}/api/ms2/recoltes"
+method: GET
+headers:
+  Authorization: Bearer {{jwtToken}}
+scripts:
+  - type: afterResponse
+    code: pm.test('Récoltes 200', () => pm.response.to.have.status(200));
+order: 3000

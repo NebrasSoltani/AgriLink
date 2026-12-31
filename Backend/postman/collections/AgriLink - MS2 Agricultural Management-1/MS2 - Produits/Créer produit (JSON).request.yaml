@@ -1,0 +1,24 @@
+$kind: http-request
+url: "{{ms2Url}}/api/ms2/products"
+method: POST
+headers:
+  Authorization: Bearer {{jwtToken}}
+  Content-Type: application/json
+body:
+  type: text
+  content: |-
+    {
+      "designation": "Tomate Roma locale",
+      "description": "Tomate fraîche cultivée sans pesticides, vendue au kg",
+      "categorie": "LEGUME",
+      "creeParAgriculteurId": "{{agriculteurId}}"
+    }
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('Création produit 201', () => pm.response.to.have.status(201));
+      const p = pm.response.json();
+      pm.environment.set('produitId', p.id);
+      pm.test('Produit retourné', () => pm.expect(p.id).to.be.a('string'));
+    language: text/javascript
+order: 1000

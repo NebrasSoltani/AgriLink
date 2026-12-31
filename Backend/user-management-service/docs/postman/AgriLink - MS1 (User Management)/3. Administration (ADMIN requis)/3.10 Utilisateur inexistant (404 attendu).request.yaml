@@ -1,0 +1,12 @@
+$kind: http-request
+url: "{{baseUrl}}/api/ms1/users/999999999"
+method: GET
+auth:
+  type: bearer
+  credentials:
+    token: "{{ADMIN_TOKEN}}"
+scripts:
+  - type: afterResponse
+    code: "pm.test('Utilisateur inexistant : HTTP 404', function () { pm.response.to.have.status(404); });"
+    language: text/javascript
+order: 9000

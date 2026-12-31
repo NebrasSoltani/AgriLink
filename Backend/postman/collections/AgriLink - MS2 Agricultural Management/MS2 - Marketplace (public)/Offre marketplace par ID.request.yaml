@@ -1,0 +1,8 @@
+$kind: http-request
+url: "{{ms2Url}}/api/ms2/marketplace/offers/{{offreId}}"
+method: GET
+scripts:
+  - type: afterResponse
+    code: pm.test('Offre marketplace 200', () => pm.response.to.have.status(200));
+    language: text/javascript
+order: 3000

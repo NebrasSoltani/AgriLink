@@ -649,6 +649,13 @@ export class ProductService {
     );
   }
 
+  deleteOfferApi(productId: string, offerId: string): Observable<void> {
+    return this.ms2Api.deleteOffer(offerId).pipe(
+      tap(() => this.deleteOffer(productId, offerId)),
+      catchError((err) => throwError(() => new Error(this.ms2Api.formatErrorMessage(err))))
+    );
+  }
+
   declareHarvestApi(dto: RecolteCreationDTO): Observable<Harvest> {
     return this.ms2Api.declareHarvest(dto).pipe(
       map((res) => {
@@ -692,6 +699,13 @@ export class ProductService {
           list.map((h) => (h.id === harvestId ? mapped : h))
         );
       }),
+      catchError((err) => throwError(() => new Error(this.ms2Api.formatErrorMessage(err))))
+    );
+  }
+
+  deleteHarvestApi(harvestId: string): Observable<void> {
+    return this.ms2Api.deleteHarvest(harvestId).pipe(
+      tap(() => this.deleteHarvest(harvestId)),
       catchError((err) => throwError(() => new Error(this.ms2Api.formatErrorMessage(err))))
     );
   }

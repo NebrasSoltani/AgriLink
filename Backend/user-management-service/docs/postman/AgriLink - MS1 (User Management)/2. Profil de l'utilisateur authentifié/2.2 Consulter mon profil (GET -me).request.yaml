@@ -1,0 +1,22 @@
+$kind: http-request
+name: 2.2 Consulter mon profil (GET /me)
+description: Utilise le token ADMIN déjà testé. Remplacer ADMIN_TOKEN par un autre token si nécessaire pour consulter le profil de cet utilisateur.
+url: "{{baseUrl}}/api/ms1/users/me"
+method: GET
+auth:
+  type: bearer
+  credentials:
+    token: "{{ADMIN_TOKEN}}"
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('GET /me : HTTP 200', function () { pm.response.to.have.status(200); });
+      const data = pm.response.json();
+      pm.collectionVariables.set('adminUserId', data.id);
+      pm.collectionVariables.set('adminKeycloakId', data.keycloakId);
+      pm.test('Le profil contient keycloakId et userRole', function () {
+          pm.expect(data.keycloakId).to.be.a('string').and.not.empty;
+          pm.expect(data.userRole).to.exist;
+      });
+    language: text/javascript
+order: 2000

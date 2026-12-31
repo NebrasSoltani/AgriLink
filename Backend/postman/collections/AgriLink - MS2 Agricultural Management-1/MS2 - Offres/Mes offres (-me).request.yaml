@@ -1,0 +1,10 @@
+$kind: http-request
+name: Mes offres (/me)
+url: "{{ms2Url}}/api/ms2/offers/me"
+method: GET
+headers:
+  Authorization: Bearer {{jwtToken}}
+scripts:
+  - type: afterResponse
+    code: pm.test('Mes offres 200', () => pm.response.to.have.status(200));
+order: 4000

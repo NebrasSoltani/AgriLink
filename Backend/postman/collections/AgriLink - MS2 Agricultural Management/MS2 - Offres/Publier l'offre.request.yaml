@@ -1,0 +1,18 @@
+$kind: http-request
+url: "{{ms2Url}}/api/ms2/offers/33997c4f-4172-4121-877b-b7f0cda426ea/publish"
+method: PATCH
+headers:
+  - key: Authorization
+    value: Bearer {{jwtToken}}
+    disabled: true
+auth:
+  type: bearer
+  credentials:
+    token: eyJhbGciOiJSUzI1NiIsInR5cCIgOiAiSldUIiwia2lkIiA6ICJlOWR1YmJfMTNJLWZfaUE3MHJVbmlISDlOQklJZ0x5Zmd3SmNzUnB0RzJjIn0.eyJleHAiOjE3OTY5ODQwNDEsImlhdCI6MTc5Njk4Mzc0MSwianRpIjoib25ydHJvOjA4NjI2ZTc3LWM1OTQtM2UyMi0xMzQ0LWU5NWJjMTVlOTYyNCIsImlzcyI6Imh0dHA6Ly9sb2NhbGhvc3Q6ODA4MS9yZWFsbXMvYWdyaWxpbmsiLCJhdWQiOiJhY2NvdW50Iiwic3ViIjoiNWQ3ZWIwMjctYmJkZi00YTBiLWE4MmEtMjY3OTRlNGU1ZDYxIiwidHlwIjoiQmVhcmVyIiwiYXpwIjoiYWdyaWxpbmstZnJvbnRlbmQiLCJzaWQiOiJMUVY3YUxPTGdaTG13Y3VBNlZpZTlkNlUiLCJhY3IiOiIxIiwicmVhbG1fYWNjZXNzIjp7InJvbGVzIjpbIm9mZmxpbmVfYWNjZXNzIiwidW1hX2F1dGhvcml6YXRpb24iLCJBR1JJQ1VMVEVVUiIsImRlZmF1bHQtcm9sZXMtYWdyaWxpbmsiXX0sInJlc291cmNlX2FjY2VzcyI6eyJhY2NvdW50Ijp7InJvbGVzIjpbIm1hbmFnZS1hY2NvdW50IiwibWFuYWdlLWFjY291bnQtbGlua3MiLCJ2aWV3LXByb2ZpbGUiXX19LCJzY29wZSI6InByb2ZpbGUgZW1haWwiLCJlbWFpbF92ZXJpZmllZCI6ZmFsc2UsIm5hbWUiOiJZb3NyIEJlbiBBbW1hciIsInByZWZlcnJlZF91c2VybmFtZSI6ImFncmlfZ2F0ZXdheV8wMSIsImdpdmVuX25hbWUiOiJZb3NyIiwiZmFtaWx5X25hbWUiOiJCZW4gQW1tYXIiLCJlbWFpbCI6ImFncmkuZ2F0ZXdheTAxQGFncmlsaW5rLnRuIn0.Nby533vC12sY_PVSX6T5xjggDEgeDdU9TqYtXtwvtJ2Y13c1ySAhL0UoanYz74JjRiCL9xfXZa4gv523YsPBlnZHcn4MDGX7VSVJzozylcdK563rZLCGYtvUviiBWLo-gET1NuyfN_RXMYJ5sF6PMrwb-wXbhNXIiLY54n1mx2PQkltvUwkZ47pPq1YjyEoJJM0v6WkiKai9AHEMOpotDxHufr_T6t9OtHi5klNnpmXYGAA_FdZVWSTw2avD-ac4VDI82PbMgRk95Tvaf7Ag2dTYRsU85-1Z4sYaFQ5-ncvU7fPmWQk2_8gld-VKlbaf16mczzNsKjRB_YZShPqOUg
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('Offre publiée 200', () => pm.response.to.have.status(200));
+      pm.test('Statut PUBLIEE', () => pm.expect(pm.response.json().statut).to.eql('PUBLIEE'));
+    language: text/javascript
+order: 7000

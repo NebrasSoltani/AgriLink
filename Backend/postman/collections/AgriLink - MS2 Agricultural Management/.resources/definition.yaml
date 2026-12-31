@@ -1,0 +1,36 @@
+$kind: collection
+description: |-
+  Tests du agricultural-management-service (MS2) : produits, récoltes, offres, marketplace, communication synchrone (OpenFeign MS1/MS6) et asynchrone (RabbitMQ Outbox -> MS6).
+
+  Variables requises dans l'environnement :
+  - baseUrl (gateway, ex: http://localhost:9000)
+  - ms2Url (http://localhost:8082)
+  - jwtToken (Bearer token Keycloak rôle AGRICULTEUR)
+  - agriculteurId, produitId, recolteId, offreId
+variables:
+  - key: ms2Url
+    value: http://localhost:8082
+    disabled: false
+    secret: false
+  - key: agriculteurId
+    value: ""
+    disabled: false
+    secret: false
+  - key: produitId
+    value: ""
+    disabled: false
+    secret: false
+  - key: recolteId
+    value: ""
+    disabled: false
+    secret: false
+  - key: offreId
+    value: ""
+    disabled: false
+    secret: false
+  - key: bearer_token_01tr
+    secret: true
+    disabled: false
+  - key: basic_auth_0rjj
+    secret: true
+    disabled: false

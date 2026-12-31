@@ -1,0 +1,14 @@
+$kind: http-request
+url: http://localhost:9000/api/ms2/recoltes/{{recolteId}}
+method: GET
+headers:
+  - key: Authorization
+    value: Bearer {{jwtToken}}
+    disabled: true
+auth:
+  type: bearer
+scripts:
+  - type: afterResponse
+    code: pm.test('Récolte trouvée 200', () => pm.response.to.have.status(200));
+    language: text/javascript
+order: 4000

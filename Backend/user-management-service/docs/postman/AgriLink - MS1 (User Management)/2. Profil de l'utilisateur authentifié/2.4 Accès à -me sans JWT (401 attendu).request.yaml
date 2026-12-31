@@ -1,0 +1,12 @@
+$kind: http-request
+name: 2.4 Accès à /me sans JWT (401 attendu)
+description: Vérifie que le profil personnel est protégé par authentification.
+url: "{{baseUrl}}/api/ms1/users/me"
+method: GET
+auth:
+  type: noauth
+scripts:
+  - type: afterResponse
+    code: "pm.test('Sans token : HTTP 401', function () { pm.response.to.have.status(401); });"
+    language: text/javascript
+order: 4000

@@ -251,13 +251,13 @@
 
         <div class="form-grid-2">
           <div class="form-group">
-            <label class="form-label">Date &amp; Fraîcheur de Récolte</label>
+            <label class="form-label">Date de disponibilité *</label>
             <input 
-              type="text" 
+              type="date" 
               class="form-control" 
-              placeholder="Ex: Récolté ce matin à l'aube"
               [value]="offerHarvestDate()"
               (input)="offerHarvestDate.set($any($event.target).value)"
+              required
             >
           </div>
 
@@ -289,8 +289,8 @@
             <label class="form-label">Statut</label>
             <select 
               class="form-control"
-              [value]="offerStatus()"
-              (change)="offerStatus.set($any($event.target).value)"
+              [ngModel]="offerStatus()"
+              (ngModelChange)="offerStatus.set($event)"
             >
               <option value="Actif">Actif (En ligne)</option>
               <option value="En rupture">En rupture temporaire</option>

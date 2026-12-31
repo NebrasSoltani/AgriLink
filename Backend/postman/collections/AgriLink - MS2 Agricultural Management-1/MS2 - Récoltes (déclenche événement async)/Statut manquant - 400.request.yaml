@@ -1,0 +1,10 @@
+$kind: http-request
+name: Statut manquant -> 400
+url: "{{ms2Url}}/api/ms2/recoltes/{{recolteId}}/status"
+method: PATCH
+headers:
+  Authorization: Bearer {{jwtToken}}
+scripts:
+  - type: afterResponse
+    code: pm.test('400 statut obligatoire', () => pm.response.to.have.status(400));
+order: 11000

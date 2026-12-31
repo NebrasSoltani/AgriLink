@@ -1,0 +1,45 @@
+apiVersion: 1
+
+groups:
+  - orgId: 1
+    name: agrilink-health-alerts
+    folder: AgriLink Alerts
+    interval: 30s
+    rules:
+      - uid: agrilink-ms-down
+        title: Microservice DOWN
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange: { from: 300, to: 0 }
+            datasourceUid: prometheus
+            model:
+              expr: up{job=~"user-management-service|agricultural-management-service|order-service|delivery-service|cooperative-management-service|quality-certification-service|customer-relations-service"}
+              refId: A
+          - refId: B
+            relativeTimeRange: { from: 300, to: 0 }
+            datasourceUid: __expr__
+            model:
+              type: reduce
+              expression: A
+              reducer: last
+              refId: B
+          - refId: C
+            relativeTimeRange: { from: 300, to: 0 }
+            datasourceUid: __expr__
+            model:
+              type: threshold
+              expression: B
+              conditions:
+                - evaluator:
+                    type: lt
+                    params: [1]
+              refId: C
+        noDataState: Alerting
+        execErrState: Alerting
+        for: 1m
+        annotations:
+          summary: "Microservice {{ $labels.job }} is DOWN"
+          description: "Le microservice {{ $labels.job }} est indisponible depuis plus d'1 minute."
+        labels:
+          severity: critical

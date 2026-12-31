@@ -7,7 +7,10 @@ import org.springframework.web.bind.annotation.PathVariable;
 import java.util.List;
 import java.util.UUID;
 
-@FeignClient(name = "agricultural-management-service")
+@FeignClient(
+        name = "agricultural-management-service",
+        configuration = FeignUserClientConfig.class
+)
 public interface RecolteClient {
 
     @GetMapping("/api/ms2/recoltes/{id}")

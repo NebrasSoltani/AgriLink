@@ -1,0 +1,5 @@
+$kind: http-request
+description: Récupérer la liste des avis reçus par un agriculteur.
+url: "{{baseUrl}}/api/ms7/reviews/agriculteur/{{agriculteurId}}"
+method: GET
+order: 2000

@@ -1,0 +1,19 @@
+$kind: http-request
+url: "{{ms2Url}}/api/ms2/products/{{produitId}}"
+method: PUT
+headers:
+  Authorization: Bearer {{jwtToken}}
+  Content-Type: application/json
+body:
+  type: text
+  content: |-
+    {
+      "designation": "Tomate Roma bio",
+      "description": "Tomate bio certifiée",
+      "categorie": "LEGUME",
+      "creeParAgriculteurId": "{{agriculteurId}}"
+    }
+scripts:
+  - type: afterResponse
+    code: pm.test('Modif produit 200', () => pm.response.to.have.status(200));
+order: 6000

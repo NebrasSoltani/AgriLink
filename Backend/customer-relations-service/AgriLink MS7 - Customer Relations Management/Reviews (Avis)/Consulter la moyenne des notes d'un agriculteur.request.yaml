@@ -1,0 +1,5 @@
+$kind: http-request
+description: Calculer la moyenne des notes et le nombre total d'avis pour un agriculteur.
+url: "{{baseUrl}}/api/ms7/reviews/agriculteur/{{agriculteurId}}/average"
+method: GET
+order: 3000

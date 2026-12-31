@@ -277,6 +277,9 @@ services:
       APP_FILE_UPLOAD_DIR: /uploads/rapports
       APP_CERTIFICATION_STORAGE_UPLOAD_DIR: /uploads/certifications
       SPRING_CONFIG_IMPORT: "configserver:http://config-server:8888"
+      MANAGEMENT_ENDPOINTS_WEB_EXPOSURE_INCLUDE: "health,info,metrics,prometheus"
+      MANAGEMENT_ENDPOINT_PROMETHEUS_ACCESS: "unrestricted"
+      MANAGEMENT_METRICS_TAGS_APPLICATION: "quality-certification-service"
     volumes:
       - ms6-database:/data
       - ms6-uploads:/uploads/rapports
@@ -307,6 +310,16 @@ services:
       user-management-service:
         condition: service_started
       cooperative-management-service:
+        condition: service_started
+      agricultural-management-service:
+          condition: service_started
+      order-service:
+        condition: service_started
+      delivery-service:
+        condition: service_started
+      quality-certification-service:
+        condition: service_started
+      customer-relations-service:
         condition: service_started
       eureka:
         condition: service_started
@@ -402,7 +415,7 @@ services:
       mongodb:
         condition: service_healthy
 
-  # Monitoring: Prometheus & Grafana
+  # Monitoring: Prometheus, DB Exporters & Grafana
   prometheus:
     image: prom/prometheus:latest
     ports:
@@ -412,6 +425,61 @@ services:
       - prometheus_data:/prometheus
     restart: unless-stopped
 
+  mongodb-exporter:
+    image: percona/mongodb_exporter:0.43.1
+    command:
+      - --mongodb.uri=mongodb://mongodb:27017
+      - --collect-all
+      - --compatible-mode
+    expose:
+      - "9216"
+    depends_on:
+      mongodb:
+        condition: service_healthy
+    restart: unless-stopped
+
+  ms3-mysql-exporter:
+    image: prom/mysqld-exporter:v0.16.0
+    environment:
+      MYSQLD_EXPORTER_PASSWORD: "${MS3_DB_PASSWORD:?Set MS3_DB_PASSWORD}"
+    command:
+      - --mysqld.address=ms3-database:3306
+      - --mysqld.username=${MS3_DB_USERNAME:-ms3app}
+    expose:
+      - "9104"
+    depends_on:
+      ms3-database:
+        condition: service_healthy
+    restart: unless-stopped
+
+  ms4-mysql-exporter:
+    image: prom/mysqld-exporter:v0.16.0
+    environment:
+      MYSQLD_EXPORTER_PASSWORD: "${MS4_DB_PASSWORD:-ms4_password_local}"
+    command:
+      - --mysqld.address=ms4-database:3306
+      - --mysqld.username=${MS4_DB_USERNAME:-ms4app}
+    expose:
+      - "9104"
+    depends_on:
+      ms4-database:
+        condition: service_healthy
+    restart: unless-stopped
+
+  ms5-mysql-exporter:
+    image: prom/mysqld-exporter:v0.16.0
+    environment:
+      MYSQLD_EXPORTER_PASSWORD: "${MS5_DB_PASSWORD:-ms5_password_local}"
+    command:
+      - --mysqld.address=ms5-database:3306
+      - --mysqld.username=${MS5_DB_USERNAME:-ms5app}
+    expose:
+      - "9104"
+    depends_on:
+      ms5-database:
+        condition: service_healthy
+    restart: unless-stopped
+
   grafana:
     image: grafana/grafana:latest
     ports:
@@ -419,6 +487,7 @@ services:
     environment:
       GF_SECURITY_ADMIN_USER: "${GRAFANA_ADMIN_USER:-admin}"
       GF_SECURITY_ADMIN_PASSWORD: "${GRAFANA_ADMIN_PASSWORD:-admin}"
+      GF_UNIFIED_ALERTING_ENABLED: "true"
     volumes:
       - grafana_data:/var/lib/grafana
       - ./monitoring/grafana/provisioning:/etc/grafana/provisioning:ro

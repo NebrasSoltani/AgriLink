@@ -1,0 +1,13 @@
+$kind: http-request
+name: "ASYNC : vérifier via RabbitMQ Management (API)"
+url: "{{rabbitUrl}}/api/queues/%2F/recolte.declared.queue"
+method: GET
+headers:
+  Authorization: Basic Z3Vlc3Q6Z3Vlc3Q=
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('File RabbitMQ joignable', () => pm.response.to.have.status(200));
+      const q = pm.response.json();
+      console.log('messages prêts: ' + q.messages_ready + ', non acquittés: ' + q.messages_unacknowledged);
+order: 5000

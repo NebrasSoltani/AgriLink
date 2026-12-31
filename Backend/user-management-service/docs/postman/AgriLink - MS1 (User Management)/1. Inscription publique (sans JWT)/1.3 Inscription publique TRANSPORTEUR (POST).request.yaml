@@ -1,0 +1,30 @@
+$kind: http-request
+description: Exemple d'inscription publique avec le rôle TRANSPORTEUR. Modifier les variables username/email avant l'exécution.
+url: "{{baseUrl}}/api/ms1/users/register"
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "username": "{{NEW_TRANSPORTER_USERNAME}}",
+      "email": "{{NEW_TRANSPORTER_EMAIL}}",
+      "password": "{{NEW_CLIENT_PASSWORD}}",
+      "firstName": "Nour",
+      "lastName": "Transporteur",
+      "phone": "22114455",
+      "address": "Tunis",
+      "userRole": "TRANSPORTEUR"
+    }
+auth:
+  type: noauth
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('Inscription TRANSPORTEUR : HTTP 201', function () { pm.response.to.have.status(201); });
+      const data = pm.response.json();
+      pm.collectionVariables.set('transporteurProfileId', data.id);
+      pm.collectionVariables.set('transporteurKeycloakId', data.keycloakId);
+    language: text/javascript
+order: 3000

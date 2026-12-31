@@ -191,6 +191,21 @@ public class RecolteServiceImpl implements RecolteService {
     }
 
     @Override
+    public void supprimerRecolte(UUID id) {
+        Recolte recolte = recolteRepository.findById(id)
+                .orElseThrow(() -> new RessourceIntrouvableException("Récolte introuvable avec l'identifiant : " + id));
+
+        // Vérification de sécurité : seul le propriétaire peut supprimer sa récolte
+        securiteService.validerAccesAgriculteur(recolte.getAgriculteurId());
+
+        if (reservationRepository.existsByRecolteId(id)) {
+            throw new ConflitMetierException("Impossible de supprimer la récolte : des réservations y sont associées");
+        }
+
+        recolteRepository.delete(recolte);
+    }
+
+    @Override
     public ReservationQuantiteResponse reserverQuantite(UUID id, ReservationQuantiteRequest request) {
         if (request.quantite() == null || request.quantite().compareTo(BigDecimal.ZERO) <= 0
                 || request.propositionId() == null || request.annonceId() == null) {

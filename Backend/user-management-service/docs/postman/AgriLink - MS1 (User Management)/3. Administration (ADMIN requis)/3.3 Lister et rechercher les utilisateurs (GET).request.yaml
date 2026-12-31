@@ -1,0 +1,23 @@
+$kind: http-request
+description: Réservé à ADMIN. Les paramètres name et role sont facultatifs ; page et size ont des valeurs par défaut.
+url: "{{baseUrl}}/api/ms1/users?page=0&size=20&name=&role="
+method: GET
+queryParams:
+  page: "0"
+  size: "20"
+  name: ""
+  role: ""
+auth:
+  type: bearer
+  credentials:
+    token: "{{ADMIN_TOKEN}}"
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('Liste des utilisateurs : HTTP 200', function () { pm.response.to.have.status(200); });
+      pm.test('La réponse est paginée', function () {
+          const data = pm.response.json();
+          pm.expect(data).to.be.an('object');
+      });
+    language: text/javascript
+order: 3000

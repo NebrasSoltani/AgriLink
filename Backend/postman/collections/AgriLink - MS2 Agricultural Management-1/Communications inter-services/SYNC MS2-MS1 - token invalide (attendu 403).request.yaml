@@ -1,0 +1,10 @@
+$kind: http-request
+name: "SYNC MS2->MS1 : token invalide (attendu 403)"
+url: "{{ms2Url}}/api/ms2/recoltes/me"
+method: GET
+headers:
+  Authorization: Bearer token-invalide
+scripts:
+  - type: afterResponse
+    code: pm.test('403 token invalide', () => pm.response.to.have.status(403));
+order: 2000

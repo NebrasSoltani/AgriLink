@@ -1,0 +1,9 @@
+$kind: http-request
+name: Consulter toutes les réclamations (Admin / Agriculteur)
+description: Consultation globale pour ADMIN ou des réclamations le concernant pour AGRICULTEUR.
+url: "{{baseUrl}}/api/ms7/complaints"
+method: GET
+headers:
+  x-utilisateur-id: admin-001
+  x-utilisateur-role: ADMIN
+order: 3000

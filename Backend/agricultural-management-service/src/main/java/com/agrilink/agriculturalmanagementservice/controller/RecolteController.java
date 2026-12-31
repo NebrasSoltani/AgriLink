@@ -192,6 +192,24 @@ public class RecolteController {
         return ResponseEntity.ok(recolteModifiee);
     }
 
+    @Operation(summary = "Supprimer une récolte", description = "Endpoint protégé (JWT Bearer, rôle AGRICULTEUR propriétaire).")
+    @ApiResponses({
+            @ApiResponse(responseCode = "204", description = "Récolte supprimée avec succès"),
+            @ApiResponse(responseCode = "401", description = "Jeton JWT absent ou invalide"),
+            @ApiResponse(responseCode = "403", description = "Accès interdit",
+                    content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErreurReponse.class))),
+            @ApiResponse(responseCode = "404", description = "Récolte introuvable",
+                    content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErreurReponse.class))),
+            @ApiResponse(responseCode = "409", description = "Récolte liée à des réservations existantes",
+                    content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErreurReponse.class)))
+    })
+    @DeleteMapping("/recoltes/{id}")
+    public ResponseEntity<Void> supprimerRecolte(
+            @Parameter(description = "Identifiant UUID de la récolte", required = true) @PathVariable UUID id) {
+        recolteService.supprimerRecolte(id);
+        return ResponseEntity.noContent().build();
+    }
+
     @Operation(summary = "Réserver une quantité sur une récolte", description = "Endpoint protégé (JWT Bearer) utilisé pour réserver une partie du stock d'une récolte (ex: MS5 Cooperative).")
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "Réservation effectuée avec succès",

@@ -1,0 +1,12 @@
+$kind: http-request
+url: http://localhost:9000/api/ms2/recoltes/{{recolteId}}/status?status=ENDOMMAGEE
+method: PATCH
+headers:
+  Authorization: Bearer {{jwtToken}}
+queryParams:
+  status: ENDOMMAGEE
+scripts:
+  - type: afterResponse
+    code: pm.test('Statut param 200', () => pm.response.to.have.status(200));
+    language: text/javascript
+order: 10000

@@ -1,0 +1,21 @@
+$kind: http-request
+url: "{{ms2Url}}/api/ms2/offers/{{offreId}}"
+method: PUT
+headers:
+  Authorization: Bearer {{jwtToken}}
+  Content-Type: application/json
+body:
+  type: text
+  content: |-
+    {
+      "produitId": "{{produitId}}",
+      "agriculteurId": "{{agriculteurId}}",
+      "prix": 230.0,
+      "quantite": 350.0,
+      "dateDisponibilite": "2026-12-22"
+    }
+scripts:
+  - type: afterResponse
+    code: pm.test('Modif offre 200', () => pm.response.to.have.status(200));
+    language: text/javascript
+order: 6000

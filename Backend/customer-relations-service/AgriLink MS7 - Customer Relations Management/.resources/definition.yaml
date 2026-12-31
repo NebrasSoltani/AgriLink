@@ -1,0 +1,9 @@
+$kind: collection
+description: Collection Postman pour tester l'ensemble des endpoints du microservice MS7 Customer Relations de l'application AgriLink (Avis, Réclamations, Messages de réclamations).
+variables:
+  baseUrl: http://localhost:3007
+  clientId: client-001
+  agriculteurId: agri-001
+  commandeId: cmd-001
+  reviewId: 665f1f77bcf86cd799439011
+  complaintId: 665f1f77bcf86cd799439022

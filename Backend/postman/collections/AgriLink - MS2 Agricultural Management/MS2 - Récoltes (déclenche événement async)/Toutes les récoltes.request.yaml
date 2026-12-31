@@ -1,0 +1,10 @@
+$kind: http-request
+url: http://localhost:9000/api/ms2/recoltes
+method: GET
+headers:
+  Authorization: Bearer {{jwtToken}}
+scripts:
+  - type: afterResponse
+    code: pm.test('Récoltes 200', () => pm.response.to.have.status(200));
+    language: text/javascript
+order: 3000

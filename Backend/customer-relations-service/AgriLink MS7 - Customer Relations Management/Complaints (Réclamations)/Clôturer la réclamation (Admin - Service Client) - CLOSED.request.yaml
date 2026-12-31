@@ -1,0 +1,16 @@
+$kind: http-request
+name: Clôturer la réclamation (Admin / Agriculteur concerné) -> CLOSED
+description: Clôture définitivement la réclamation (réservé à ADMIN et à l'AGRICULTEUR concerné).
+url: "{{baseUrl}}/api/ms7/complaints/{{complaintId}}/status"
+method: PATCH
+headers:
+  Content-Type: application/json
+  x-utilisateur-id: "{{agriculteurId}}"
+  x-utilisateur-role: AGRICULTEUR
+body:
+  type: text
+  content: |-
+    {
+      "statut": "CLOSED"
+    }
+order: 6000

@@ -1,0 +1,21 @@
+$kind: http-request
+url: "{{ms2Url}}/api/ms2/recoltes/{{recolteId}}"
+method: PUT
+headers:
+  Authorization: Bearer {{jwtToken}}
+  Content-Type: application/json
+body:
+  type: text
+  content: |-
+    {
+      "produitId": "{{produitId}}",
+      "agriculteurId": "{{agriculteurId}}",
+      "quantiteTotale": 450.0,
+      "dateRecolte": "2026-12-01",
+      "dateDisponibilite": "2026-12-18",
+      "description": "Quantité ajustée"
+    }
+scripts:
+  - type: afterResponse
+    code: pm.test('Modif récolte 200', () => pm.response.to.have.status(200));
+order: 8000

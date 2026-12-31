@@ -1,0 +1,23 @@
+$kind: http-request
+url: "{{ms2Url}}/api/ms2/recoltes/{{recolteId}}/status"
+method: PATCH
+headers:
+  - key: Authorization
+    value: Bearer {{jwtToken}}
+    disabled: true
+  - key: Content-Type
+    value: application/json
+    disabled: false
+body:
+  type: text
+  content: |-
+    {
+      "statut": "PARTIELLEMENT_DISPONIBLE"
+    }
+auth:
+  type: bearer
+scripts:
+  - type: afterResponse
+    code: pm.test('Statut modifié 200', () => pm.response.to.have.status(200));
+    language: text/javascript
+order: 9000

@@ -1,0 +1,19 @@
+$kind: http-request
+name: "SYNC MS2->MS1 : sans token (attendu 403)"
+url: "{{ms2Url}}/api/ms2/products"
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: text
+  content: |-
+    {
+      "designation": "Test sans auth",
+      "description": "Doit échouer",
+      "categorie": "AUTRE"
+    }
+scripts:
+  - type: afterResponse
+    code: pm.test('403 sans JWT', () => pm.response.to.have.status(403));
+    language: text/javascript
+order: 1000

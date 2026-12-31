@@ -1,0 +1,28 @@
+$kind: http-request
+url: "{{ms2Url}}/api/ms2/recoltes"
+method: POST
+headers:
+  Authorization: Bearer {{jwtToken}}
+  Content-Type: application/json
+body:
+  type: text
+  content: |-
+    {
+      "produitId": "{{produitId}}",
+      "agriculteurId": "{{agriculteurId}}",
+      "quantiteTotale": 500.0,
+      "dateRecolte": "2026-12-01",
+      "dateDisponibilite": "2026-12-15",
+      "description": "Récolte hivernale"
+    }
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('Récolte créée 201', () => pm.response.to.have.status(201));
+      const r = pm.response.json();
+      pm.environment.set('recolteId', r.id);
+      pm.environment.set('agriculteurId', r.agriculteurId);
+      pm.test('Statut DISPONIBLE', () => pm.expect(r.statut).to.eql('DISPONIBLE'));
+      console.log('Evénement async RecolteDeclared sera publié vers MS6 (recolteId=' + r.id + ')');
+    language: text/javascript
+order: 1000

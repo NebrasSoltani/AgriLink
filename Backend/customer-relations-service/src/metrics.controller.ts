@@ -1,5 +1,6 @@
 import { Controller, Get, Header } from '@nestjs/common';
 import { ApiExcludeController } from '@nestjs/swagger';
+import { renderHttpMetrics } from './metrics.middleware';
 
 @ApiExcludeController()
 @Controller('metrics')
@@ -10,7 +11,8 @@ export class MetricsController {
     const memory = process.memoryUsage();
     const cpu = process.cpuUsage();
     const uptime = process.uptime();
-    const labels = 'application="customer-relations-service"';
+    const appName = 'customer-relations-service';
+    const labels = `application="${appName}"`;
 
     const lines = [
       '# HELP agrilink_service_up Indicates whether the service is up.',
@@ -37,6 +39,7 @@ export class MetricsController {
       '# HELP process_cpu_system_seconds_total Total system CPU time spent in seconds.',
       '# TYPE process_cpu_system_seconds_total counter',
       `process_cpu_system_seconds_total{${labels}} ${(cpu.system / 1e6).toFixed(6)}`,
+      ...renderHttpMetrics(appName),
       '',
     ];
 

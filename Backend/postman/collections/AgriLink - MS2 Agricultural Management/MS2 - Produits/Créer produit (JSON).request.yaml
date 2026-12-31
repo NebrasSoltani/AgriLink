@@ -1,0 +1,32 @@
+$kind: http-request
+url: http://localhost:9000/api/ms2/products
+method: POST
+headers:
+  - key: Authorization
+    value: Bearer {{jwtToken}}
+    disabled: true
+  - key: Content-Type
+    value: application/json
+    disabled: false
+body:
+  type: text
+  content: |-
+    {
+      "designation": "Tomate Roma locale",
+      "description": "Tomate fraîche cultivée sans pesticides, vendue au kg",
+      "categorie": "LEGUME",
+      "creeParAgriculteurId": "{{agriculteurId}}"
+    }
+auth:
+  type: bearer
+  credentials:
+    token: eyJhbGciOiJSUzI1NiIsInR5cCIgOiAiSldUIiwia2lkIiA6ICJlOWR1YmJfMTNJLWZfaUE3MHJVbmlISDlOQklJZ0x5Zmd3SmNzUnB0RzJjIn0.eyJleHAiOjE3OTY5MzUwMDksImlhdCI6MTc5NjkzNDcwOSwianRpIjoib25ydHJvOjJjNTc5ZjE5LTUxNmQtYjI1MC0wMjEyLTMzZmEyOTIxMmZiMSIsImlzcyI6Imh0dHA6Ly9sb2NhbGhvc3Q6ODA4MS9yZWFsbXMvYWdyaWxpbmsiLCJhdWQiOiJhY2NvdW50Iiwic3ViIjoiNWQ3ZWIwMjctYmJkZi00YTBiLWE4MmEtMjY3OTRlNGU1ZDYxIiwidHlwIjoiQmVhcmVyIiwiYXpwIjoiYWdyaWxpbmstZnJvbnRlbmQiLCJzaWQiOiJjTGIwT3hPVmdyTjNLUmJCdDI3MzVDcDMiLCJhY3IiOiIxIiwicmVhbG1fYWNjZXNzIjp7InJvbGVzIjpbIm9mZmxpbmVfYWNjZXNzIiwidW1hX2F1dGhvcml6YXRpb24iLCJBR1JJQ1VMVEVVUiIsImRlZmF1bHQtcm9sZXMtYWdyaWxpbmsiXX0sInJlc291cmNlX2FjY2VzcyI6eyJhY2NvdW50Ijp7InJvbGVzIjpbIm1hbmFnZS1hY2NvdW50IiwibWFuYWdlLWFjY291bnQtbGlua3MiLCJ2aWV3LXByb2ZpbGUiXX19LCJzY29wZSI6InByb2ZpbGUgZW1haWwiLCJlbWFpbF92ZXJpZmllZCI6ZmFsc2UsIm5hbWUiOiJZb3NyIEJlbiBBbW1hciIsInByZWZlcnJlZF91c2VybmFtZSI6ImFncmlfZ2F0ZXdheV8wMSIsImdpdmVuX25hbWUiOiJZb3NyIiwiZmFtaWx5X25hbWUiOiJCZW4gQW1tYXIiLCJlbWFpbCI6ImFncmkuZ2F0ZXdheTAxQGFncmlsaW5rLnRuIn0.RZnmiyKUBXvK0U6ryzH3rjPffiluyIYfRxRVOQtACG9G5WDBiRlmjpBl94DYlb9VlFYLytI_azzeqcdbiQPXeVnTAUYk0mvzazTJI5JffVFDdUCAZikiDXROwqDo8PNs1By_TxkANP6Fx8qb_OAVrHb2PzcH7cx6cWzppSF-yo2c7Kqro26Tv3O0PCVo962Hm7qm2BCKfzaGH_UsJQZzeKwJng6HZlcF3y6wHi2fFfAtFoaqMVt8U-X0fPquKzaruzYeSQEYwEU3st95kUCufbYgT6Dp8JHTuTZIGiLWr6vjMy8TRjqB-t_yL67TQaNSWYkgZg9xUOK8-0alW3OHRw
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('Création produit 201', () => pm.response.to.have.status(201));
+      const p = pm.response.json();
+      pm.environment.set('produitId', p.id);
+      pm.test('Produit retourné', () => pm.expect(p.id).to.be.a('string'));
+    language: text/javascript
+order: 1000

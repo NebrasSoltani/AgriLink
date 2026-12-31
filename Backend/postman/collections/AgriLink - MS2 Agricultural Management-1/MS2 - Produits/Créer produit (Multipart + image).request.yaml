@@ -1,0 +1,18 @@
+$kind: http-request
+url: "{{ms2Url}}/api/ms2/products"
+method: POST
+headers:
+  Authorization: Bearer {{jwtToken}}
+body:
+  type: formdata
+  content:
+    - type: text
+      key: produit
+      value: '{"designation":"Maïs bio","description":"Maïs doux bio","categorie":"CEREALE","creeParAgriculteurId":"{{agriculteurId}}"}'
+    - type: file
+      key: image
+      src: ""
+scripts:
+  - type: afterResponse
+    code: pm.test('Upload 201', () => pm.response.to.have.status(201));
+order: 2000

@@ -1,0 +1,15 @@
+$kind: http-request
+url: "{{ms2Url}}/api/ms2/marketplace/offers?categorie=LEGUME&prixMin=100&prixMax=500&page=0&size=10&sort=datePublication,desc"
+method: GET
+queryParams:
+  categorie: LEGUME
+  prixMin: "100"
+  prixMax: "500"
+  page: "0"
+  size: "10"
+  sort: datePublication,desc
+scripts:
+  - type: afterResponse
+    code: pm.test('Marketplace filtrée 200', () => pm.response.to.have.status(200));
+    language: text/javascript
+order: 2000

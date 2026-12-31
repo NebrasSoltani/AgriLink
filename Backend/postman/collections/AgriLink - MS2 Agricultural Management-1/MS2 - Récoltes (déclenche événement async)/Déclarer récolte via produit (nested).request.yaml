@@ -1,0 +1,21 @@
+$kind: http-request
+url: "{{ms2Url}}/api/ms2/products/{{produitId}}/recoltes"
+method: POST
+headers:
+  Authorization: Bearer {{jwtToken}}
+  Content-Type: application/json
+body:
+  type: text
+  content: |-
+    {
+      "produitId": "{{produitId}}",
+      "agriculteurId": "{{agriculteurId}}",
+      "quantiteTotale": 100.0,
+      "dateRecolte": "2026-12-05",
+      "dateDisponibilite": "2026-12-20",
+      "description": "Récolte via endpoint produit"
+    }
+scripts:
+  - type: afterResponse
+    code: pm.test('Récolte nested 201', () => pm.response.to.have.status(201));
+order: 2000

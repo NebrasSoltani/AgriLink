@@ -1,0 +1,11 @@
+$kind: http-request
+name: "SYNC MS2->MS1 : appel direct MS1 /users/me"
+url: "{{baseUrl}}/api/ms1/users/me"
+method: GET
+headers:
+  Authorization: Bearer {{jwtToken}}
+scripts:
+  - type: afterResponse
+    code: pm.test('MS1 users/me 200', () => pm.response.to.have.status(200));
+    language: text/javascript
+order: 3000

@@ -1,0 +1,13 @@
+$kind: http-request
+description: Endpoint interne réservé aux appels autorisés portant le rôle ADMIN. Utilise le keycloakId capturé par l'inscription publique 1.1. Dans un vrai échange inter-microservices, le token doit provenir du service appelant autorisé.
+url: "{{baseUrl}}/api/ms1/users/keycloak/{{registeredKeycloakId}}"
+method: GET
+auth:
+  type: bearer
+  credentials:
+    token: "{{ADMIN_TOKEN}}"
+scripts:
+  - type: afterResponse
+    code: "pm.test('Résumé interne : HTTP 200', function () { pm.response.to.have.status(200); });"
+    language: text/javascript
+order: 1000

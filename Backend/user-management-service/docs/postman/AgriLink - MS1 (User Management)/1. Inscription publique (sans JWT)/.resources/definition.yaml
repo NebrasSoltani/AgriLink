@@ -1,0 +1,3 @@
+$kind: collection
+description: Les rôles CLIENT, AGRICULTEUR et TRANSPORTEUR sont auto-inscriptibles selon la politique MS1. ADMIN et les rôles responsables ne le sont pas.
+order: 2000

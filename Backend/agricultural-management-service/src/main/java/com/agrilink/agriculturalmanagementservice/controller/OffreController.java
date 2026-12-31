@@ -168,4 +168,20 @@ public class OffreController {
         OffreReponseDTO offreArchivee = offreService.archiverOffre(id);
         return ResponseEntity.ok(offreArchivee);
     }
+
+    @Operation(summary = "Supprimer une offre", description = "Endpoint protégé (JWT Bearer, rôle AGRICULTEUR propriétaire).")
+    @ApiResponses({
+            @ApiResponse(responseCode = "204", description = "Offre supprimée avec succès"),
+            @ApiResponse(responseCode = "401", description = "Jeton JWT absent ou invalide"),
+            @ApiResponse(responseCode = "403", description = "Accès interdit",
+                    content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErreurReponse.class))),
+            @ApiResponse(responseCode = "404", description = "Offre introuvable",
+                    content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErreurReponse.class)))
+    })
+    @DeleteMapping("/{id}")
+    public ResponseEntity<Void> supprimerOffre(
+            @Parameter(description = "Identifiant UUID de l'offre", required = true) @PathVariable UUID id) {
+        offreService.supprimerOffre(id);
+        return ResponseEntity.noContent().build();
+    }
 }

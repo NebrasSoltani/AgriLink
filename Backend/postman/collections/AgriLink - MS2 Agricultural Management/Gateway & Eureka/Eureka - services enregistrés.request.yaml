@@ -1,0 +1,10 @@
+$kind: http-request
+url: localhost:8761/eureka/apps
+method: GET
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('Eureka joignable', () => pm.response.to.have.status(200));
+      pm.test('MS2 enregistré UP', () => pm.expect(pm.response.text()).to.include('AGRICULTURAL-MANAGEMENT-SERVICE'));
+    language: text/javascript
+order: 2000

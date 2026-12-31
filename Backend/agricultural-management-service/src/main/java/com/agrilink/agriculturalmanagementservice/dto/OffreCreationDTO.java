@@ -29,10 +29,8 @@ public record OffreCreationDTO(
                 message = "La quantité doit être supérieure à zéro")
         Double quantite,
 
-        @Schema(description = "Date de disponibilité (aujourd'hui ou future)", example = "2026-12-31", requiredMode = Schema.RequiredMode.REQUIRED)
+        @Schema(description = "Date de disponibilité", example = "2026-12-31", requiredMode = Schema.RequiredMode.REQUIRED)
         @NotNull(message = "La date de disponibilité est obligatoire")
-        @FutureOrPresent(message =
-                "La date de disponibilité doit être aujourd'hui ou dans le futur")
         LocalDate dateDisponibilite
 
 ) {}

@@ -1,0 +1,14 @@
+$kind: http-request
+name: 3.11 ADMIN ne peut pas désactiver son propre compte (400 attendu)
+description: "Vérifie la règle métier documentée : un ADMIN ne peut pas désactiver son propre compte. Exécuter avant toute modification de l'ID adminUserId."
+url: "{{baseUrl}}/api/ms1/users/{{adminUserId}}/deactivate"
+method: PATCH
+auth:
+  type: bearer
+  credentials:
+    token: "{{ADMIN_TOKEN}}"
+scripts:
+  - type: afterResponse
+    code: "pm.test('Auto-désactivation ADMIN refusée : HTTP 400', function () { pm.response.to.have.status(400); });"
+    language: text/javascript
+order: 8000

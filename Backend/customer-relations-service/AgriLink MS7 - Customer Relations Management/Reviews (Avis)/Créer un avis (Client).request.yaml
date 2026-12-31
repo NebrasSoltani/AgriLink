@@ -1,0 +1,19 @@
+$kind: http-request
+description: Noter un agriculteur après une commande livrée (note entre 1 et 5).
+url: "{{baseUrl}}/api/ms7/reviews"
+method: POST
+headers:
+  Content-Type: application/json
+  x-utilisateur-id: "{{clientId}}"
+  x-utilisateur-role: CLIENT
+body:
+  type: text
+  content: |-
+    {
+      "clientId": "{{clientId}}",
+      "agriculteurId": "{{agriculteurId}}",
+      "commandeId": "{{commandeId}}",
+      "note": 5,
+      "commentaire": "Excellente qualité des légumes et livraison rapide !"
+    }
+order: 1000

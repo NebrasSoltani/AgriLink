@@ -4,7 +4,7 @@
   align-items: center;
   justify-content: center;
   padding: 28px 16px;
-  background: linear-gradient(135deg, #f1f8f2 0%, #e5f2e8 55%, #f8fbf8 100%);
+  background: linear-gradient(135deg, #dcefe0 0%, #c6e3cc 55%, #e6f3e9 100%);
   position: relative;
   overflow: hidden;
 }
@@ -19,7 +19,7 @@
 .auth-bg-shape--1 {
   width: 340px;
   height: 340px;
-  background: rgba(26, 92, 56, 0.08);
+  background: rgba(26, 92, 56, 0.14);
   top: -110px;
   left: -90px;
 }
@@ -27,7 +27,7 @@
 .auth-bg-shape--2 {
   width: 280px;
   height: 280px;
-  background: rgba(245, 166, 35, 0.12);
+  background: rgba(245, 166, 35, 0.16);
   bottom: -90px;
   right: -70px;
 }

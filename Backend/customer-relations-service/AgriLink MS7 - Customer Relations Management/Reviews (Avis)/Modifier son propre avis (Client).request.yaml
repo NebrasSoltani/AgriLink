@@ -1,0 +1,16 @@
+$kind: http-request
+description: Permet au client connecté de modifier sa note ou son commentaire.
+url: "{{baseUrl}}/api/ms7/reviews/{{reviewId}}"
+method: PATCH
+headers:
+  Content-Type: application/json
+  x-utilisateur-id: "{{clientId}}"
+  x-utilisateur-role: CLIENT
+body:
+  type: text
+  content: |-
+    {
+      "note": 4,
+      "commentaire": "Mise à jour: très bons produits, emballage perfectible."
+    }
+order: 5000

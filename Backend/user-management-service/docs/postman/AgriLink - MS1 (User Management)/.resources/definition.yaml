@@ -1,0 +1,45 @@
+$kind: collection
+description: "Collection de tests Postman pour MS1 : inscription publique, profils utilisateurs, authentification JWT Keycloak, administration, activation/désactivation et endpoint interne. Par défaut, les requêtes passent par l'API Gateway sur localhost:9000. Variables et exemples de payload à adapter aux DTO exacts du projet."
+variables:
+  baseUrl: http://localhost:9000
+  directBaseUrl: http://localhost:8083
+  keycloakUrl: http://localhost:8081
+  realm: agrilink
+  keycloakClientId: agrilink-frontend
+  ADMIN_USERNAME: ""
+  ADMIN_PASSWORD: ""
+  CLIENT_USERNAME: ""
+  CLIENT_PASSWORD: ""
+  ADMIN_TOKEN: ""
+  CLIENT_TOKEN: ""
+  PROFILE_TOKEN: ""
+  NEW_CLIENT_USERNAME: client_ms1_test_01
+  NEW_CLIENT_EMAIL: client.ms1.test01@example.com
+  NEW_CLIENT_PASSWORD: ChangeMe123!
+  NEW_AGRI_USERNAME: agri_ms1_test_01
+  NEW_AGRI_EMAIL: agri.ms1.test01@example.com
+  NEW_TRANSPORTER_USERNAME: transport_ms1_test_01
+  NEW_TRANSPORTER_EMAIL: transport.ms1.test01@example.com
+  FORBIDDEN_ADMIN_USERNAME: forbidden_admin_ms1
+  FORBIDDEN_ADMIN_EMAIL: forbidden.admin.ms1@example.com
+  RESP_COOP_USERNAME: resp_coop_ms1_test01
+  RESP_COOP_EMAIL: resp.coop.ms1.test01@example.com
+  RESP_COOP_PASSWORD: ChangeMe123!
+  RESP_QUALITE_USERNAME: resp_qualite_ms1_test01
+  RESP_QUALITE_EMAIL: resp.qualite.ms1.test01@example.com
+  RESP_QUALITE_PASSWORD: ChangeMe123!
+  registeredUserId: ""
+  registeredKeycloakId: ""
+  agriculteurProfileId: ""
+  agriculteurKeycloakId: ""
+  transporteurProfileId: ""
+  transporteurKeycloakId: ""
+  createdMyProfileId: ""
+  adminUserId: ""
+  adminKeycloakId: ""
+  managedUserId: ""
+  managedKeycloakId: ""
+auth:
+  - id: ""
+    type: noauth
+    name: No Auth

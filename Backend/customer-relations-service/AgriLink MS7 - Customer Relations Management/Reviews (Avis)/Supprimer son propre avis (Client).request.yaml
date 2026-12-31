@@ -1,0 +1,8 @@
+$kind: http-request
+description: Supprime définitivement l'avis appartenant au client connecté.
+url: "{{baseUrl}}/api/ms7/reviews/{{reviewId}}"
+method: DELETE
+headers:
+  x-utilisateur-id: "{{clientId}}"
+  x-utilisateur-role: CLIENT
+order: 6000

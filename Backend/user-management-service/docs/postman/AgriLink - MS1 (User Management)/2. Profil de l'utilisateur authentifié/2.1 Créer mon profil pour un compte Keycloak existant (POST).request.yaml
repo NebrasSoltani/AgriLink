@@ -1,0 +1,27 @@
+$kind: http-request
+description: "À utiliser uniquement avec un compte Keycloak existant qui n'a pas encore de profil H2. PROFILE_TOKEN doit être le token de ce compte. Ne pas exécuter sur un compte déjà doté d'un profil : le service peut répondre 409 ou 400 selon sa logique."
+url: "{{baseUrl}}/api/ms1/users"
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "firstName": "Profil",
+      "lastName": "ACompleter",
+      "phone": "22334455",
+      "address": "Nabeul"
+    }
+auth:
+  type: bearer
+  credentials:
+    token: "{{PROFILE_TOKEN}}"
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('Création du profil : HTTP 201', function () { pm.response.to.have.status(201); });
+      const data = pm.response.json();
+      pm.collectionVariables.set('createdMyProfileId', data.id);
+    language: text/javascript
+order: 1000
